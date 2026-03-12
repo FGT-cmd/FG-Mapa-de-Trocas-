@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>FG Mapa de Trocas</title>
+<meta name="description" content="Calculadora profissional de substituições alimentares com scanner de código de barras. FG SQUAD.">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FG SQUAD">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+:root {
+  --pink: #E91E90;
+  --pink-dark: #C41675;
+  --pink-light: #FCEEF5;
+  --pink-glow: rgba(233,30,144,0.15);
+  --black: #0A0A0A;
+  --gray-900: #111111;
+  --gray-800: #1a1a1a;
+  --gray-700: #2a2a2a;
+  --gray-600: #444;
+  --gray-400: #888;
+  --gray-200: #ccc;
+  --gray-100: #e8e8e8;
+  --gray-50: #f5f5f5;
+  --white: #ffffff;
+  --green: #22c55e;
+  --red: #ef4444;
+  --blue: #3b82f6;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 40px rgba(233,30,144,0.12);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
+
+body {
+  font-family:'Manrope',sans-serif;
+  background:var(--gray-50);
+  color:var(--gray-900);
+  line-height:1.6;
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ===== HERO ===== */
+.hero {
+  background: linear-gradient(135deg, #000 0%, #1a0a12 50%, #000 100%);
+  padding: 2rem 1.5rem 1rem;
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+}
+.hero::before {
+  content:'';
+  position:absolute;
+  top:-50%;left:-50%;width:200%;height:200%;
+  background: radial-gradient(circle at 60% 40%, rgba(233,30,144,0.15) 0%, transparent 60%);
+  animation: heroGlow 8s ease-in-out infinite alternate;
+}
+@keyframes heroGlow {
+  0% { transform:translate(0,0) scale(1); }
+  100% { transform:translate(-5%,5%) scale(1.1); }
+}
+.hero-content { position:relative; z-index:1; }
+.hero-brand {
+  display:inline-flex; align-items:center; gap:8px;
+  background:rgba(233,30,144,0.15); border:1px solid rgba(233,30,144,0.3);
+  padding:6px 16px; border-radius:30px;
+  font-size:0.75rem; font-weight:700; letter-spacing:3px;
+  color:var(--pink); text-transform:uppercase;
+  margin-bottom:1.5rem;
+}
+.hero h1 {
+  font-family:'DM Serif Display',serif;
+  font-size:2.8rem; font-weight:400; color:var(--white);
+  line-height:1.1; margin-bottom:0.3rem;
+}
+.hero h1 span { color:var(--pink); }
+.hero-sub {
+  color:var(--gray-400); font-size:0.85rem; font-weight:500;
+  letter-spacing:1px;
+}
+
+/* ===== TABS ===== */
+.tabs-container {
+  position:sticky; top:0; z-index:100;
+  background:var(--white);
+  border-bottom:1px solid var(--gray-100);
+  box-shadow:0 2px 12px rgba(0,0,0,0.04);
+}
+.tabs {
+  display:flex; max-width:700px; margin:0 auto;
+  overflow-x:auto; scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar { display:none; }
+.tab-btn {
+  flex:1; padding:14px 12px;
+  background:none; border:none; border-bottom:3px solid transparent;
+  font-family:'Manrope',sans-serif;
+  font-size:0.85rem; font-weight:600; color:var(--gray-400);
+  cursor:pointer; transition:all 0.3s;
+  white-space:nowrap; text-align:center;
+  min-height:44px;
+}
+.tab-btn:hover { color:var(--gray-900); }
+.tab-btn.active {
+  color:var(--pink); border-bottom-color:var(--pink);
+}
+
+/* ===== CONTAINER ===== */
+.container { max-width:700px; margin:0 auto; padding:1.5rem; }
+
+/* ===== CARDS ===== */
+.card {
+  background:var(--white); border-radius:var(--radius);
+  padding:2rem; margin-bottom:1.5rem;
+  box-shadow:var(--shadow);
+}
+.card-title {
+  font-family:'DM Serif Display',serif;
+  font-size:1.6rem; color:var(--gray-900);
+  margin-bottom:0.5rem;
+  display:flex; align-items:center; gap:8px;
+}
+.card-title::before {
+  content:''; width:4px; height:28px;
+  background:var(--pink); border-radius:2px;
+}
+.card-desc {
+  color:var(--gray-600); font-size:0.9rem;
+  margin-bottom:1.5rem; line-height:1.7;
+}
+
+/* ===== STEP LABELS ===== */
+.step-label {
+  display:inline-flex; align-items:center; gap:8px;
+  font-size:0.8rem; font-weight:700; color:var(--pink);
+  text-transform:uppercase; letter-spacing:1px;
+  margin-bottom:12px;
+}
+.step-num {
+  width:24px; height:24px; border-radius:50%;
+  background:var(--pink); color:var(--white);
+  display:inline-flex; align-items:center; justify-content:center;
+  font-size:0.7rem;
+}
+
+/* ===== FORMS ===== */
+.form-group { margin-bottom:1rem; }
+.form-group label {
+  display:block; font-weight:600; font-size:0.85rem;
+  color:var(--gray-600); margin-bottom:6px;
+}
+input, select, textarea {
+  width:100%; padding:12px 14px;
+  border:2px solid var(--gray-100); border-radius:var(--radius-sm);
+  font-family:'Manrope',sans-serif; font-size:1rem;
+  background:var(--white); transition:all 0.3s;
+  min-height:44px;
+}
+input:focus, select:focus, textarea:focus {
+  outline:none; border-color:var(--pink);
+  box-shadow:0 0 0 3px var(--pink-glow);
+}
+textarea { resize:vertical; min-height:80px; }
+
+.input-grid {
+  display:grid; gap:1rem;
+  grid-template-columns:2fr 1fr 1fr;
+  margin-bottom:1rem;
+}
+
+.unit-helper {
+  font-size:0.8rem; color:var(--pink); margin-top:4px; font-weight:600;
+}
+
+/* ===== FILTER CHIPS ===== */
+.filter-section { margin-bottom:1.5rem; }
+.filter-label {
+  font-size:0.85rem; font-weight:600; color:var(--gray-600);
+  margin-bottom:8px;
+}
+.filter-chips { display:flex; flex-wrap:wrap; gap:8px; }
+.filter-chip {
+  padding:8px 14px; border-radius:20px;
+  border:2px solid var(--gray-100); background:var(--white);
+  font-family:'Manrope',sans-serif; font-size:0.8rem; font-weight:600;
+  color:var(--gray-600); cursor:pointer; transition:all 0.2s;
+}
+.filter-chip:hover { border-color:var(--pink); color:var(--pink); }
+.filter-chip.active {
+  background:var(--pink); color:var(--white);
+  border-color:var(--pink);
+}
+
+/* ===== BUTTONS ===== */
+.btn {
+  padding:14px 28px; border:none; border-radius:var(--radius-sm);
+  font-family:'Manrope',sans-serif; font-size:1rem; font-weight:700;
+  cursor:pointer; transition:all 0.3s;
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:44px; -webkit-tap-highlight-color:transparent;
+}
+.btn-primary {
+  background:var(--pink); color:var(--white);
+  box-shadow:0 4px 16px rgba(233,30,144,0.3);
+  width:100%;
+}
+.btn-primary:hover {
+  background:var(--pink-dark);
+  transform:translateY(-2px);
+  box-shadow:0 6px 20px rgba(233,30,144,0.4);
+}
+.btn-secondary {
+  background:var(--gray-900); color:var(--white);
+  width:100%;
+}
+.btn-secondary:hover { background:var(--gray-700); }
+.btn-outline {
+  background:transparent; color:var(--pink);
+  border:2px solid var(--pink); width:100%;
+}
+
+/* ===== SCANNER ===== */
+.scanner-info {
+  background:var(--pink-light); padding:1.2rem;
+  border-radius:var(--radius-sm); margin-bottom:1.5rem;
+  border-left:4px solid var(--pink);
+}
+.scanner-info h4 { color:var(--pink); font-size:1rem; margin-bottom:4px; }
+.scanner-info p { color:var(--gray-600); font-size:0.9rem; }
+
+#reader {
+  max-width:500px; margin:0 auto 1.5rem;
+  border-radius:12px; overflow:hidden;
+  box-shadow:0 4px 20px rgba(0,0,0,0.2);
+  border:3px solid var(--pink);
+}
+#reader__dashboard_section { background:var(--gray-50); padding:1rem; }
+#reader__dashboard_section button {
+  background:var(--pink) !important; color:white !important;
+  border:none !important; padding:0.75rem 1.5rem !important;
+  border-radius:8px !important; font-weight:600 !important;
+  margin:0.5rem !important;
+}
+
+/* ===== SCANNED PRODUCT ===== */
+.scanned-product {
+  background:var(--white); border:2px solid var(--pink);
+  border-radius:var(--radius); padding:1.5rem;
+  margin-top:1.5rem; display:none;
+  animation:slideIn 0.4s ease;
+}
+.scanned-product.show { display:block; }
+@keyframes slideIn {
+  from { opacity:0; transform:translateY(20px); }
+  to { opacity:1; transform:translateY(0); }
+}
+.product-header { display:flex; gap:1rem; align-items:start; margin-bottom:1rem; }
+.product-image {
+  width:80px; height:80px; object-fit:contain;
+  border-radius:8px; background:var(--gray-50); padding:4px;
+}
+.product-name { font-size:1.1rem; font-weight:700; color:var(--gray-900); }
+.product-brand { color:var(--gray-400); font-size:0.9rem; }
+.product-barcode {
+  display:inline-block; background:var(--gray-50);
+  padding:2px 8px; border-radius:4px;
+  font-size:0.8rem; font-family:monospace; color:var(--pink);
+}
+.product-macros {
+  display:grid; grid-template-columns:repeat(4,1fr);
+  gap:0.75rem; margin:1rem 0;
+}
+.product-macro {
+  background:var(--gray-50); padding:0.75rem;
+  border-radius:8px; text-align:center;
+}
+.product-macro-value { font-size:1.3rem; font-weight:700; color:var(--pink); display:block; }
+.product-macro-label { font-size:0.7rem; color:var(--gray-400); text-transform:uppercase; }
+.product-actions { display:flex; gap:0.75rem; margin-top:1rem; }
+
+/* ===== ORIGINAL FOOD DISPLAY ===== */
+.original-food-display {
+  background:linear-gradient(135deg, var(--pink) 0%, var(--pink-dark) 100%);
+  padding:1.5rem; border-radius:var(--radius);
+  color:var(--white); display:none;
+}
+.original-food-display h3 { font-size:1.3rem; margin-bottom:4px; }
+.food-type-badge {
+  display:inline-block; padding:4px 12px;
+  background:rgba(255,255,255,0.2); border-radius:20px;
+  font-size:0.8rem; font-weight:600; margin-bottom:0.75rem;
+}
+.macros-display { display:grid; grid-template-columns:repeat(4,1fr); gap:0.75rem; margin-top:0.75rem; }
+.macro-box {
+  background:rgba(255,255,255,0.15); padding:0.75rem;
+  border-radius:8px; text-align:center;
+}
+.macro-value { font-size:1.5rem; font-weight:700; display:block; }
+.macro-label { font-size:0.75rem; opacity:0.9; text-transform:uppercase; }
+
+/* ===== RESULTS ===== */
+.results-section { display:none; }
+.results-header {
+  background:var(--pink-light); padding:1.2rem;
+  border-radius:var(--radius-sm); margin-bottom:1.5rem; text-align:center;
+}
+.results-header h3 { color:var(--pink-dark); font-size:1.3rem; margin-bottom:4px; }
+.results-count { font-size:0.95rem; color:var(--pink); font-weight:600; }
+.precision-badge {
+  font-size:0.7rem; background:var(--pink);
+  color:white; padding:3px 8px; border-radius:10px;
+  vertical-align:middle; margin-left:6px;
+}
+.substitutions-grid {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:1rem;
+}
+.substitution-card {
+  background:var(--white); border:2px solid var(--gray-100);
+  border-radius:var(--radius-sm); padding:1.25rem;
+  transition:all 0.3s;
+}
+.substitution-card:hover {
+  border-color:var(--pink); box-shadow:var(--shadow-lg);
+  transform:translateY(-2px);
+}
+.substitution-name {
+  font-weight:700; font-size:1rem; color:var(--gray-900);
+  margin-bottom:8px;
+}
+.substitution-portions { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+.portion-badge {
+  background:var(--gray-50); padding:4px 10px;
+  border-radius:6px; font-size:0.8rem; font-weight:600;
+  color:var(--gray-600);
+}
+.substitution-macros {
+  display:grid; grid-template-columns:repeat(4,1fr);
+  gap:6px; margin-bottom:8px;
+}
+.sub-macro {
+  background:var(--gray-50); padding:6px;
+  border-radius:6px; text-align:center;
+}
+.sub-macro-value { font-size:0.95rem; font-weight:700; color:var(--gray-900); }
+.sub-macro-label { font-size:0.65rem; color:var(--gray-400); text-transform:uppercase; }
+.differences { display:flex; flex-wrap:wrap; gap:4px; }
+.difference-badge {
+  padding:3px 8px; border-radius:4px;
+  font-size:0.7rem; font-weight:600;
+}
+.diff-positive { background:#dcfce7; color:#166534; }
+.diff-negative { background:#fef2f2; color:#991b1b; }
+.diff-neutral { background:var(--gray-50); color:var(--gray-400); }
+
+/* ===== EMPTY STATE ===== */
+.empty-state {
+  text-align:center; padding:3rem 1rem; color:var(--gray-400);
+}
+.empty-icon { font-size:4rem; margin-bottom:0.5rem; }
+.empty-state h3 { color:var(--gray-600); margin-bottom:0.25rem; }
+
+/* ===== PHOTO TAB ===== */
+.photo-drop {
+  border:2px dashed var(--gray-200); border-radius:var(--radius);
+  padding:2rem; text-align:center; cursor:pointer;
+  transition:all 0.3s; margin-bottom:1rem;
+  position:relative; overflow:hidden;
+}
+.photo-drop:hover { border-color:var(--pink); background:var(--pink-light); }
+.photo-drop.has-image { border-style:solid; border-color:var(--pink); }
+.photo-preview {
+  max-width:100%; max-height:300px; border-radius:8px;
+  display:none; margin:0 auto;
+}
+.photo-placeholder { color:var(--gray-400); font-size:0.9rem; }
+.photo-placeholder .icon { font-size:2rem; display:block; margin-bottom:0.5rem; }
+
+/* ===== LOADING / SUCCESS / ERROR ===== */
+.loading { text-align:center; padding:2rem; }
+.spinner {
+  width:36px; height:36px; border:3px solid var(--gray-100);
+  border-top:3px solid var(--pink); border-radius:50%;
+  animation:spin 0.8s linear infinite; margin:0 auto 0.75rem;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+.success-message { background:#dcfce7; color:#166534; padding:1rem; border-radius:8px; text-align:center; font-weight:600; }
+.error-message { background:#fef2f2; color:#991b1b; padding:1rem; border-radius:8px; text-align:center; font-weight:600; }
+
+/* ===== TAB CONTENT ===== */
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+
+/* ===== BARCODE INPUT ===== */
+.barcode-input-group {
+  display:flex; gap:8px; margin-bottom:1rem;
+}
+.barcode-input-group input { flex:1; }
+.barcode-input-group .btn { width:auto; padding:12px 20px; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width:768px) {
+  .hero h1 { font-size:2rem; }
+  .container { padding:1rem; }
+  .card { padding:1.5rem; }
+  .input-grid { grid-template-columns:1fr; }
+  .macros-display, .product-macros { grid-template-columns:repeat(2,1fr); }
+  .substitutions-grid { grid-template-columns:1fr; }
+  .product-actions { flex-direction:column; }
+  .barcode-input-group { flex-direction:column; }
+  .barcode-input-group .btn { width:100%; }
+}
+@media (max-width:480px) {
+  .hero h1 { font-size:1.6rem; }
+  .card-title { font-size:1.3rem; }
+  .tab-btn { font-size:0.75rem; padding:12px 8px; }
+  .macros-display, .product-macros, .substitution-macros { grid-template-columns:repeat(2,1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== HERO ===== -->
+<div class="hero">
+  <div class="hero-content">
+    <div class="hero-brand">FG SQUAD — Mapa de Trocas</div>
+    <h1>FG Mapa<br><span>de Trocas</span></h1>
+  </div>
+</div>
+
+<!-- ===== TABS ===== -->
+<div class="tabs-container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('trocas')">🔄 Trocas Alimentares</button>
+    <button class="tab-btn" onclick="switchTab('scanner')">📷 Escanear Produto</button>
+    <button class="tab-btn" onclick="switchTab('foto')">📸 Foto do Prato</button>
+  </div>
+</div>
+
+<!-- ===== CONTENT ===== -->
+<div class="container">
+
+  <!-- TAB 1: TROCAS -->
+  <div id="tab-trocas" class="tab-content active">
+    <div class="card">
+      <h2 class="card-title">Calculadora de Trocas</h2>
+      <p class="card-desc">Selecione um alimento, informe a quantidade e descubra substituições equivalentes com macros similares.</p>
+
+      <div class="step-label"><span class="step-num">1</span> Selecionar alimento</div>
+
+      <div class="input-grid">
+        <div class="form-group">
+          <label for="food-select">Alimento</label>
+          <select id="food-select" onchange="atualizarUnidadeHelper()">
+            <option value="">Escolha um alimento...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="quantity">Quantidade</label>
+          <input type="number" id="quantity" placeholder="100" min="1" step="0.1" value="100">
+          <div class="unit-helper" id="unit-helper"></div>
+        </div>
+        <div class="form-group">
+          <label for="unit">Unidade</label>
+          <select id="unit">
+            <option value="g">Gramas (g)</option>
+            <option value="ml">Mililitros (ml)</option>
+            <option value="unidade">Unidade</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-section">
+        <div class="filter-label">Objetivo da troca (opcional)</div>
+        <div class="filter-chips">
+          <button class="filter-chip active" data-filter="all" onclick="setFilter(this)">Equivalente nutricional</button>
+          <button class="filter-chip" data-filter="lowcal" onclick="setFilter(this)">Menos calorias</button>
+          <button class="filter-chip" data-filter="highprot" onclick="setFilter(this)">Mais proteína</button>
+          <button class="filter-chip" data-filter="lowcarb" onclick="setFilter(this)">Menos carboidrato</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="calcularSubstituicoes()">🔍 Calcular Trocas</button>
+    </div>
+
+    <div class="original-food-display" id="original-display">
+      <h3 id="original-name"></h3>
+      <div class="food-type-badge" id="food-type"></div>
+      <div class="macros-display">
+        <div class="macro-box"><span class="macro-value" id="original-cal"></span><span class="macro-label">Calorias</span></div>
+        <div class="macro-box"><span class="macro-value" id="original-prot"></span><span class="macro-label">Proteína (g)</span></div>
+        <div class="macro-box"><span class="macro-value" id="original-carb"></span><span class="macro-label">Carboidrato (g)</span></div>
+        <div class="macro-box"><span class="macro-value" id="original-fat"></span><span class="macro-label">Gordura (g)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: SCANNER -->
+  <div id="tab-scanner" class="tab-content">
+    <div class="card">
+      <h2 class="card-title">Escanear Produto</h2>
+      <p class="card-desc">Escaneie ou digite o código de barras do produto para ver os macronutrientes via base Open Food Facts.</p>
+
+      <div class="step-label"><span class="step-num">1</span> Escanear ou digitar código</div>
+
+      <div class="barcode-input-group">
+        <input type="text" id="barcode-input" placeholder="Digite o código de barras..." inputmode="numeric">
+        <button class="btn btn-primary" onclick="buscarPorCodigo()">Buscar</button>
+      </div>
+
+      <div style="text-align:center; margin-bottom:1rem; color:var(--gray-400); font-size:0.85rem;">— ou —</div>
+
+      <button class="btn btn-secondary" id="start-scanner-btn" onclick="iniciarScanner()">📷 Ativar Câmera</button>
+      <button class="btn btn-outline" id="stop-scanner-btn" onclick="pararScanner()" style="display:none;">⏹️ Parar Scanner</button>
+
+      <div id="reader" style="display:none; margin-top:1rem;"></div>
+      <div id="scanner-result"></div>
+
+      <div class="scanned-product" id="scanned-product">
+        <div class="product-header">
+          <img id="product-image" class="product-image" src="" alt="Produto">
+          <div>
+            <div class="product-name" id="product-name"></div>
+            <div class="product-brand" id="product-brand"></div>
+            <span class="product-barcode" id="product-barcode"></span>
+          </div>
+        </div>
+        <div class="product-macros">
+          <div class="product-macro"><span class="product-macro-value" id="product-cal"></span><span class="product-macro-label">Calorias</span></div>
+          <div class="product-macro"><span class="product-macro-value" id="product-prot"></span><span class="product-macro-label">Proteína (g)</span></div>
+          <div class="product-macro"><span class="product-macro-value" id="product-carb"></span><span class="product-macro-label">Carboidrato (g)</span></div>
+          <div class="product-macro"><span class="product-macro-value" id="product-fat"></span><span class="product-macro-label">Gordura (g)</span></div>
+        </div>
+        <div id="product-info-box" style="background:var(--pink-light);padding:0.75rem;border-radius:8px;margin-top:0.75rem;font-size:0.85rem;color:var(--pink-dark);border:2px solid var(--pink);text-align:center;">
+          <strong>📦 Carregando...</strong>
+        </div>
+        <div class="form-group" style="margin-top:1rem;">
+          <label for="scanned-quantity">Quantidade Consumida (g)</label>
+          <input type="number" id="scanned-quantity" placeholder="100" min="1" value="100">
+        </div>
+        <div class="product-actions">
+          <button class="btn btn-primary" onclick="calcularSubstituicoesEscaneado()">🔍 Buscar Substituições</button>
+          <button class="btn btn-outline" onclick="limparProdutoEscaneado()">🔄 Escanear Outro</button>
+        </div>
+      </div>
+
+      <div class="scanner-info" style="margin-top:1.5rem;">
+        <h4>💡 Dicas</h4>
+        <p>• O código de barras tem 8 a 13 dígitos<br>
+        • Mantenha firme e bem iluminado ao escanear<br>
+        • Base de dados: Open Food Facts (produtos globais)</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: FOTO DO PRATO -->
+  <div id="tab-foto" class="tab-content">
+    <div class="card">
+      <h2 class="card-title">Foto do Prato</h2>
+      <p class="card-desc">Envie uma foto do seu prato para receber uma estimativa de calorias e macronutrientes. Os valores são <strong>aproximados</strong> e servem como apoio.</p>
+
+      <div class="step-label"><span class="step-num">1</span> Descreva o prato (opcional)</div>
+      <div class="form-group">
+        <textarea id="plate-description" placeholder="Ex: arroz integral, frango grelhado, salada com azeite..."></textarea>
+        <small style="color:var(--gray-400);">A descrição ajuda a IA a entender melhor o prato.</small>
+      </div>
+
+      <div class="step-label"><span class="step-num">2</span> Envie ou tire uma foto</div>
+      <div class="photo-drop" id="photo-drop" onclick="document.getElementById('photo-input').click()">
+        <img class="photo-preview" id="photo-preview">
+        <div class="photo-placeholder" id="photo-placeholder">
+          <span class="icon">📷</span>
+          Nenhuma foto selecionada<br>
+          <small>Clique ou arraste uma imagem aqui</small>
+        </div>
+        <input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none" onchange="handlePhotoSelect(event)">
+      </div>
+
+      <button class="btn btn-primary" id="analyze-btn" onclick="analisarFoto()" disabled>🔬 Analisar com IA</button>
+      <button class="btn btn-outline" style="margin-top:0.75rem;" onclick="limparFoto()">🗑️ Limpar foto</button>
+
+      <div id="photo-result" style="margin-top:1.5rem;"></div>
+
+      <div class="scanner-info" style="margin-top:1.5rem;">
+        <h4>⚠️ Aviso</h4>
+        <p>Esta funcionalidade requer uma chave de API de IA configurada. Os valores são estimativas aproximadas e não devem ser usados como dado clínico.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS (shared) -->
+  <div class="results-section" id="results-section">
+    <div class="card">
+      <div class="results-header">
+        <h3 id="results-title"></h3>
+        <p class="results-count" id="results-count"></p>
+      </div>
+      <div class="substitutions-grid" id="substitutions-container"></div>
+    </div>
+  </div>
+
+  <div class="empty-state" id="empty-state">
+    <div class="empty-icon">🍽️</div>
+    <h3>Escolha uma opção acima</h3>
+    <p>🔄 Calcule trocas, 📷 escaneie um produto ou 📸 analise uma foto</p>
+  </div>
+</div>
+
+<script>
+// ========== DATABASE ==========
+const DATABASE = [
+  // ========== PROTEÍNAS (70+ opções) ==========
+  // AVES
+  { id: 1, nome: "Peito de frango grelhado", grupo: "PROTEÍNA", cal: 165, prot: 31, carb: 0, gord: 3.6, unidadeGramas: 120, unidadeNome: "filé médio" },
+  { id: 2, nome: "Peito de frango cozido", grupo: "PROTEÍNA", cal: 163, prot: 30.5, carb: 0, gord: 3.8, unidadeGramas: 120, unidadeNome: "filé médio" },
+  { id: 3, nome: "Coxa de frango sem pele", grupo: "PROTEÍNA", cal: 119, prot: 18.2, carb: 0, gord: 5.1, unidadeGramas: 100, unidadeNome: "unidade" },
+  { id: 4, nome: "Sobrecoxa de frango sem pele", grupo: "PROTEÍNA", cal: 124, prot: 17.6, carb: 0, gord: 5.7, unidadeGramas: 90, unidadeNome: "unidade" },
+  { id: 5, nome: "Peito de peru", grupo: "PROTEÍNA", cal: 111, prot: 24, carb: 0, gord: 1.7, unidadeGramas: 120, unidadeNome: "filé médio" },
+  { id: 6, nome: "Peru fatiado (frios)", grupo: "PROTEÍNA", cal: 104, prot: 17.5, carb: 2.8, gord: 2.5, unidadeGramas: 25, unidadeNome: "fatia" },
+  { id: 7, nome: "Chester assado", grupo: "PROTEÍNA", cal: 177, prot: 25.8, carb: 0, gord: 8.1, unidadeGramas: 100, unidadeNome: "fatia" },
+  { id: 8, nome: "Codorna inteira", grupo: "PROTEÍNA", cal: 134, prot: 21.8, carb: 0, gord: 5.2, unidadeGramas: 80, unidadeNome: "unidade" },
+  // CARNES BOVINAS
+  { id: 10, nome: "Carne bovina (patinho)", grupo: "PROTEÍNA", cal: 140, prot: 21.4, carb: 0, gord: 5.8, unidadeGramas: 100, unidadeNome: "bife médio" },
+  { id: 11, nome: "Carne bovina (alcatra)", grupo: "PROTEÍNA", cal: 163, prot: 21, carb: 0, gord: 9, unidadeGramas: 120, unidadeNome: "bife médio" },
+  { id: 12, nome: "Carne bovina (lagarto)", grupo: "PROTEÍNA", cal: 108, prot: 22, carb: 0, gord: 2.4, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 13, nome: "Carne bovina (músculo)", grupo: "PROTEÍNA", cal: 135, prot: 21.3, carb: 0, gord: 5.2, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 14, nome: "Carne bovina (filé mignon)", grupo: "PROTEÍNA", cal: 159, prot: 21.8, carb: 0, gord: 7.8, unidadeGramas: 120, unidadeNome: "medalhão" },
+  { id: 15, nome: "Carne moída magra", grupo: "PROTEÍNA", cal: 140, prot: 21, carb: 0, gord: 6, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 16, nome: "Picanha grelhada", grupo: "PROTEÍNA", cal: 210, prot: 20.5, carb: 0, gord: 14.2, unidadeGramas: 120, unidadeNome: "fatia" },
+  { id: 17, nome: "Maminha assada", grupo: "PROTEÍNA", cal: 171, prot: 21.7, carb: 0, gord: 9.1, unidadeGramas: 100, unidadeNome: "fatia" },
+  { id: 18, nome: "Contrafilé grelhado", grupo: "PROTEÍNA", cal: 189, prot: 22.4, carb: 0, gord: 10.8, unidadeGramas: 120, unidadeNome: "bife" },
+  { id: 19, nome: "Costela bovina assada", grupo: "PROTEÍNA", cal: 232, prot: 19.7, carb: 0, gord: 17, unidadeGramas: 100, unidadeNome: "pedaço" },
+  { id: 20, nome: "Cupim bovino", grupo: "PROTEÍNA", cal: 178, prot: 22.3, carb: 0, gord: 9.6, unidadeGramas: 100, unidadeNome: "porção" },
+  // SUÍNAS
+  { id: 21, nome: "Carne de porco (lombo)", grupo: "PROTEÍNA", cal: 147, prot: 21.1, carb: 0, gord: 6.8, unidadeGramas: 100, unidadeNome: "bife" },
+  { id: 22, nome: "Carne de porco (pernil)", grupo: "PROTEÍNA", cal: 156, prot: 20.4, carb: 0, gord: 8.2, unidadeGramas: 100, unidadeNome: "fatia" },
+  { id: 23, nome: "Bacon grelhado", grupo: "PROTEÍNA", cal: 541, prot: 37, carb: 1.4, gord: 42, unidadeGramas: 20, unidadeNome: "fatia" },
+  { id: 24, nome: "Linguiça toscana", grupo: "PROTEÍNA", cal: 247, prot: 15.9, carb: 1.2, gord: 20.1, unidadeGramas: 60, unidadeNome: "gomo" },
+  { id: 25, nome: "Presunto magro", grupo: "PROTEÍNA", cal: 122, prot: 18.4, carb: 2.6, gord: 4.5, unidadeGramas: 30, unidadeNome: "fatia" },
+  { id: 26, nome: "Apresuntado", grupo: "PROTEÍNA", cal: 141, prot: 14.7, carb: 3.8, gord: 7.6, unidadeGramas: 30, unidadeNome: "fatia" },
+  { id: 27, nome: "Salsicha de frango", grupo: "PROTEÍNA", cal: 204, prot: 12.3, carb: 4.2, gord: 15.8, unidadeGramas: 50, unidadeNome: "unidade" },
+  // OVOS
+  { id: 30, nome: "Ovo inteiro cozido", grupo: "PROTEÍNA", cal: 155, prot: 13, carb: 1.1, gord: 11, unidadeGramas: 50, unidadeNome: "ovo" },
+  { id: 31, nome: "Clara de ovo cozida", grupo: "PROTEÍNA", cal: 52, prot: 11, carb: 0.7, gord: 0.2, unidadeGramas: 33, unidadeNome: "clara" },
+  { id: 32, nome: "Omelete simples", grupo: "PROTEÍNA", cal: 154, prot: 10.6, carb: 0.8, gord: 11.9, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 33, nome: "Ovo frito", grupo: "PROTEÍNA", cal: 196, prot: 13.6, carb: 0.8, gord: 15.3, unidadeGramas: 50, unidadeNome: "ovo" },
+  { id: 34, nome: "Ovo mexido", grupo: "PROTEÍNA", cal: 149, prot: 9.9, carb: 1.1, gord: 11.2, unidadeGramas: 60, unidadeNome: "porção" },
+  { id: 35, nome: "Ovo de codorna", grupo: "PROTEÍNA", cal: 158, prot: 13.1, carb: 0.4, gord: 11.1, unidadeGramas: 10, unidadeNome: "ovo" },
+  // PEIXES
+  { id: 40, nome: "Tilápia grelhada", grupo: "PROTEÍNA", cal: 96, prot: 20.1, carb: 0, gord: 1.7, unidadeGramas: 100, unidadeNome: "filé" },
+  { id: 41, nome: "Salmão grelhado", grupo: "PROTEÍNA", cal: 208, prot: 22, carb: 0, gord: 13, unidadeGramas: 120, unidadeNome: "filé" },
+  { id: 42, nome: "Atum fresco grelhado", grupo: "PROTEÍNA", cal: 144, prot: 23.4, carb: 0, gord: 5.2, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 43, nome: "Atum em lata (água)", grupo: "PROTEÍNA", cal: 116, prot: 26, carb: 0, gord: 0.8, unidadeGramas: 100, unidadeNome: "lata" },
+  { id: 44, nome: "Sardinha em lata", grupo: "PROTEÍNA", cal: 208, prot: 24.6, carb: 0, gord: 11.6, unidadeGramas: 80, unidadeNome: "lata" },
+  { id: 45, nome: "Bacalhau cozido (dessalgado)", grupo: "PROTEÍNA", cal: 135, prot: 29, carb: 0, gord: 1.8, unidadeGramas: 100, unidadeNome: "posta" },
+  { id: 46, nome: "Merluza grelhada", grupo: "PROTEÍNA", cal: 86, prot: 17.8, carb: 0, gord: 1.6, unidadeGramas: 100, unidadeNome: "filé" },
+  { id: 47, nome: "Pescada grelhada", grupo: "PROTEÍNA", cal: 90, prot: 19.2, carb: 0, gord: 1.3, unidadeGramas: 100, unidadeNome: "filé" },
+  { id: 48, nome: "Robalo grelhado", grupo: "PROTEÍNA", cal: 97, prot: 18.4, carb: 0, gord: 2.3, unidadeGramas: 120, unidadeNome: "filé" },
+  { id: 49, nome: "Dourado grelhado", grupo: "PROTEÍNA", cal: 93, prot: 19.6, carb: 0, gord: 1.5, unidadeGramas: 120, unidadeNome: "filé" },
+  { id: 50, nome: "Truta grelhada", grupo: "PROTEÍNA", cal: 119, prot: 20.5, carb: 0, gord: 3.5, unidadeGramas: 100, unidadeNome: "filé" },
+  { id: 51, nome: "Corvina grelhada", grupo: "PROTEÍNA", cal: 101, prot: 19.9, carb: 0, gord: 2.1, unidadeGramas: 100, unidadeNome: "filé" },
+  { id: 52, nome: "Linguado grelhado", grupo: "PROTEÍNA", cal: 91, prot: 18.8, carb: 0, gord: 1.9, unidadeGramas: 100, unidadeNome: "filé" },
+  // FRUTOS DO MAR
+  { id: 55, nome: "Camarão cozido", grupo: "PROTEÍNA", cal: 99, prot: 21, carb: 0.9, gord: 1.4, unidadeGramas: 10, unidadeNome: "camarão médio" },
+  { id: 56, nome: "Lula grelhada", grupo: "PROTEÍNA", cal: 92, prot: 15.6, carb: 3.1, gord: 1.4, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 57, nome: "Polvo cozido", grupo: "PROTEÍNA", cal: 82, prot: 14.9, carb: 2.2, gord: 1, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 58, nome: "Mexilhão cozido", grupo: "PROTEÍNA", cal: 86, prot: 11.9, carb: 3.7, gord: 2.2, unidadeGramas: 100, unidadeNome: "porção" },
+  // LATICÍNIOS
+  { id: 60, nome: "Queijo cottage", grupo: "PROTEÍNA", cal: 98, prot: 11, carb: 3.4, gord: 4.3, unidadeGramas: 100, unidadeNome: "pote pequeno" },
+  { id: 61, nome: "Ricota fresca", grupo: "PROTEÍNA", cal: 138, prot: 11, carb: 4.3, gord: 8.5, unidadeGramas: 100, unidadeNome: "fatia grande" },
+  { id: 62, nome: "Iogurte grego natural (0%)", grupo: "PROTEÍNA", cal: 59, prot: 10, carb: 3.6, gord: 0.4, unidadeGramas: 100, unidadeNome: "pote", densidadeMl: 1.03 },
+  { id: 63, nome: "Queijo minas frescal", grupo: "PROTEÍNA", cal: 264, prot: 17.4, carb: 2.9, gord: 20.9, unidadeGramas: 30, unidadeNome: "fatia" },
+  { id: 64, nome: "Requeijão light", grupo: "PROTEÍNA", cal: 140, prot: 8.5, carb: 4.2, gord: 10, unidadeGramas: 100, unidadeNome: "pote" },
+  { id: 65, nome: "Leite integral", grupo: "PROTEÍNA", cal: 61, prot: 3.2, carb: 4.6, gord: 3.5, unidadeGramas: 200, unidadeNome: "copo", densidadeMl: 1.03 },
+  { id: 66, nome: "Leite desnatado", grupo: "PROTEÍNA", cal: 35, prot: 3.4, carb: 4.9, gord: 0.1, unidadeGramas: 200, unidadeNome: "copo", densidadeMl: 1.03 },
+  { id: 67, nome: "Queijo mussarela", grupo: "PROTEÍNA", cal: 280, prot: 20.3, carb: 3.1, gord: 21.2, unidadeGramas: 30, unidadeNome: "fatia" },
+  { id: 68, nome: "Mussarela de búfala", grupo: "PROTEÍNA", cal: 288, prot: 18.6, carb: 1, gord: 24, unidadeGramas: 30, unidadeNome: "fatia" },
+  { id: 69, nome: "Queijo prato", grupo: "PROTEÍNA", cal: 360, prot: 25.8, carb: 1.3, gord: 28.5, unidadeGramas: 30, unidadeNome: "fatia" },
+  { id: 70, nome: "Queijo parmesão ralado", grupo: "PROTEÍNA", cal: 456, prot: 41.6, carb: 3.2, gord: 30.6, unidadeGramas: 10, unidadeNome: "col. sopa" },
+  { id: 71, nome: "Queijo provolone", grupo: "PROTEÍNA", cal: 351, prot: 25.8, carb: 2.1, gord: 26.6, unidadeGramas: 30, unidadeNome: "fatia" },
+  { id: 72, nome: "Queijo cheddar", grupo: "PROTEÍNA", cal: 403, prot: 24.9, carb: 1.3, gord: 33.1, unidadeGramas: 30, unidadeNome: "fatia" },
+  // PROTEÍNAS VEGETAIS
+  { id: 75, nome: "Tofu firme", grupo: "PROTEÍNA", cal: 76, prot: 8, carb: 1.9, gord: 4.8, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 76, nome: "Tempeh", grupo: "PROTEÍNA", cal: 193, prot: 19, carb: 9, gord: 10.8, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 77, nome: "Grão de bico cozido", grupo: "PROTEÍNA", cal: 164, prot: 8.9, carb: 27.4, gord: 2.6, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 78, nome: "Lentilha cozida", grupo: "PROTEÍNA", cal: 116, prot: 9, carb: 20, gord: 0.4, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 79, nome: "Feijão preto cozido", grupo: "PROTEÍNA", cal: 77, prot: 4.5, carb: 14, gord: 0.5, unidadeGramas: 86, unidadeNome: "concha" },
+  { id: 80, nome: "Feijão carioca cozido", grupo: "PROTEÍNA", cal: 76, prot: 4.8, carb: 13.6, gord: 0.5, unidadeGramas: 86, unidadeNome: "concha" },
+  { id: 81, nome: "Feijão branco cozido", grupo: "PROTEÍNA", cal: 123, prot: 8.3, carb: 22.8, gord: 0.5, unidadeGramas: 86, unidadeNome: "concha" },
+  { id: 82, nome: "Feijão azuki cozido", grupo: "PROTEÍNA", cal: 128, prot: 7.5, carb: 25, gord: 0.1, unidadeGramas: 86, unidadeNome: "concha" },
+  { id: 83, nome: "Soja cozida", grupo: "PROTEÍNA", cal: 141, prot: 12.5, carb: 8.4, gord: 6.4, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 84, nome: "Edamame cozido", grupo: "PROTEÍNA", cal: 122, prot: 11.2, carb: 8.9, gord: 5.2, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 85, nome: "Proteína de soja texturizada", grupo: "PROTEÍNA", cal: 336, prot: 52, carb: 30, gord: 1.2, unidadeGramas: 100, unidadeNome: "porção" },
+  // SUPLEMENTOS
+  { id: 90, nome: "Whey protein isolado", grupo: "PROTEÍNA", cal: 103, prot: 24, carb: 1, gord: 0.5, unidadeGramas: 30, unidadeNome: "scoop" },
+  { id: 91, nome: "Whey protein concentrado", grupo: "PROTEÍNA", cal: 112, prot: 20, carb: 4, gord: 1.5, unidadeGramas: 30, unidadeNome: "scoop" },
+  { id: 92, nome: "Albumina (clara em pó)", grupo: "PROTEÍNA", cal: 373, prot: 82, carb: 4, gord: 0.3, unidadeGramas: 30, unidadeNome: "scoop" },
+  { id: 93, nome: "Caseína em pó", grupo: "PROTEÍNA", cal: 370, prot: 80, carb: 5, gord: 1.5, unidadeGramas: 30, unidadeNome: "scoop" },
+  { id: 94, nome: "Proteína vegetal (ervilha)", grupo: "PROTEÍNA", cal: 108, prot: 23, carb: 2, gord: 2, unidadeGramas: 30, unidadeNome: "scoop" },
+
+  // ========== CARBOIDRATOS (80+ opções) ==========
+  { id: 101, nome: "Arroz branco cozido", grupo: "CARBOIDRATO", cal: 130, prot: 2.5, carb: 28, gord: 0.2, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 102, nome: "Arroz integral cozido", grupo: "CARBOIDRATO", cal: 123, prot: 2.6, carb: 25.8, gord: 1, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 103, nome: "Arroz parboilizado cozido", grupo: "CARBOIDRATO", cal: 124, prot: 2.5, carb: 26.8, gord: 0.3, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 104, nome: "Arroz 7 grãos cozido", grupo: "CARBOIDRATO", cal: 120, prot: 3.2, carb: 24, gord: 1.2, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 105, nome: "Arroz negro cozido", grupo: "CARBOIDRATO", cal: 125, prot: 3, carb: 25.5, gord: 1.1, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 106, nome: "Arroz selvagem cozido", grupo: "CARBOIDRATO", cal: 101, prot: 4, carb: 21.3, gord: 0.3, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 107, nome: "Risoto básico", grupo: "CARBOIDRATO", cal: 143, prot: 3.2, carb: 25.6, gord: 3.1, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 110, nome: "Batata doce cozida", grupo: "CARBOIDRATO", cal: 77, prot: 0.6, carb: 18.4, gord: 0.1, unidadeGramas: 100, unidadeNome: "unidade média" },
+  { id: 111, nome: "Batata doce assada", grupo: "CARBOIDRATO", cal: 90, prot: 2, carb: 20.7, gord: 0.2, unidadeGramas: 100, unidadeNome: "unidade média" },
+  { id: 112, nome: "Batata doce roxa", grupo: "CARBOIDRATO", cal: 80, prot: 0.8, carb: 19.1, gord: 0.1, unidadeGramas: 100, unidadeNome: "unidade média" },
+  { id: 113, nome: "Batata inglesa cozida", grupo: "CARBOIDRATO", cal: 87, prot: 1.9, carb: 20, gord: 0.1, unidadeGramas: 120, unidadeNome: "unidade média" },
+  { id: 114, nome: "Batata inglesa assada", grupo: "CARBOIDRATO", cal: 93, prot: 2.5, carb: 21, gord: 0.1, unidadeGramas: 120, unidadeNome: "unidade média" },
+  { id: 115, nome: "Batata baroa (mandioquinha)", grupo: "CARBOIDRATO", cal: 98, prot: 0.9, carb: 23.9, gord: 0.2, unidadeGramas: 60, unidadeNome: "unidade" },
+  { id: 116, nome: "Mandioca cozida", grupo: "CARBOIDRATO", cal: 125, prot: 0.6, carb: 30, gord: 0.3, unidadeGramas: 100, unidadeNome: "pedaço" },
+  { id: 117, nome: "Mandioca frita", grupo: "CARBOIDRATO", cal: 333, prot: 1.6, carb: 51.8, gord: 12.4, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 118, nome: "Inhame cozido", grupo: "CARBOIDRATO", cal: 97, prot: 1.5, carb: 23, gord: 0.2, unidadeGramas: 100, unidadeNome: "unidade pequena" },
+  { id: 119, nome: "Cará cozido", grupo: "CARBOIDRATO", cal: 118, prot: 1.5, carb: 27.9, gord: 0.2, unidadeGramas: 100, unidadeNome: "pedaço" },
+  { id: 120, nome: "Macarrão cozido", grupo: "CARBOIDRATO", cal: 127, prot: 4.2, carb: 25.2, gord: 0.9, unidadeGramas: 100, unidadeNome: "pegador" },
+  { id: 121, nome: "Macarrão integral cozido", grupo: "CARBOIDRATO", cal: 124, prot: 4.5, carb: 26, gord: 0.5, unidadeGramas: 100, unidadeNome: "pegador" },
+  { id: 122, nome: "Macarrão de arroz cozido", grupo: "CARBOIDRATO", cal: 108, prot: 1, carb: 24, gord: 0.2, unidadeGramas: 100, unidadeNome: "pegador" },
+  { id: 123, nome: "Espaguete ao sugo", grupo: "CARBOIDRATO", cal: 142, prot: 4.8, carb: 27.3, gord: 1.6, unidadeGramas: 150, unidadeNome: "prato" },
+  { id: 124, nome: "Nhoque de batata", grupo: "CARBOIDRATO", cal: 160, prot: 3.5, carb: 33.2, gord: 1.1, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 125, nome: "Lasanha", grupo: "CARBOIDRATO", cal: 135, prot: 6.5, carb: 14.8, gord: 5.6, unidadeGramas: 150, unidadeNome: "pedaço" },
+  { id: 130, nome: "Pão francês", grupo: "CARBOIDRATO", cal: 300, prot: 8, carb: 58, gord: 3.5, unidadeGramas: 50, unidadeNome: "unidade" },
+  { id: 131, nome: "Pão integral", grupo: "CARBOIDRATO", cal: 253, prot: 8.4, carb: 49, gord: 3.3, unidadeGramas: 50, unidadeNome: "unidade" },
+  { id: 132, nome: "Pão de forma branco", grupo: "CARBOIDRATO", cal: 269, prot: 8.2, carb: 50, gord: 4, unidadeGramas: 25, unidadeNome: "fatia" },
+  { id: 133, nome: "Pão de forma integral", grupo: "CARBOIDRATO", cal: 240, prot: 9, carb: 44, gord: 3.5, unidadeGramas: 25, unidadeNome: "fatia" },
+  { id: 134, nome: "Pão sírio", grupo: "CARBOIDRATO", cal: 275, prot: 9, carb: 52, gord: 3.2, unidadeGramas: 60, unidadeNome: "unidade" },
+  { id: 135, nome: "Pão de hambúrguer", grupo: "CARBOIDRATO", cal: 290, prot: 8.5, carb: 54, gord: 4.2, unidadeGramas: 50, unidadeNome: "unidade" },
+  { id: 136, nome: "Pão de hot dog", grupo: "CARBOIDRATO", cal: 280, prot: 8.2, carb: 53, gord: 3.8, unidadeGramas: 50, unidadeNome: "unidade" },
+  { id: 137, nome: "Pão de centeio", grupo: "CARBOIDRATO", cal: 259, prot: 8.5, carb: 48, gord: 3.3, unidadeGramas: 50, unidadeNome: "fatia" },
+  { id: 138, nome: "Pão multigrãos", grupo: "CARBOIDRATO", cal: 265, prot: 9.5, carb: 45, gord: 4.5, unidadeGramas: 50, unidadeNome: "fatia" },
+  { id: 139, nome: "Bisnaguinha", grupo: "CARBOIDRATO", cal: 312, prot: 9.1, carb: 56, gord: 5.6, unidadeGramas: 20, unidadeNome: "unidade" },
+  { id: 140, nome: "Croissant", grupo: "CARBOIDRATO", cal: 406, prot: 8.2, carb: 45.8, gord: 21, unidadeGramas: 50, unidadeNome: "unidade" },
+  { id: 145, nome: "Tapioca", grupo: "CARBOIDRATO", cal: 358, prot: 0.6, carb: 88.7, gord: 0.2, unidadeGramas: 50, unidadeNome: "unidade" },
+  { id: 146, nome: "Aveia em flocos", grupo: "CARBOIDRATO", cal: 394, prot: 13.9, carb: 66.6, gord: 8.5, unidadeGramas: 30, unidadeNome: "porção" },
+  { id: 147, nome: "Granola tradicional", grupo: "CARBOIDRATO", cal: 400, prot: 9.6, carb: 64, gord: 11.3, unidadeGramas: 40, unidadeNome: "porção" },
+  { id: 148, nome: "Quinoa cozida", grupo: "CARBOIDRATO", cal: 120, prot: 4.4, carb: 21.3, gord: 1.9, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 149, nome: "Cuscuz marroquino", grupo: "CARBOIDRATO", cal: 112, prot: 3.8, carb: 23.2, gord: 0.2, unidadeGramas: 100, unidadeNome: "porção" },
+  { id: 150, nome: "Polenta cozida", grupo: "CARBOIDRATO", cal: 70, prot: 1.5, carb: 15.5, gord: 0.3, unidadeGramas: 100, unidadeNome: "fatia" },
+  { id: 151, nome: "Cuscuz de milho", grupo: "CARBOIDRATO", cal: 112, prot: 2.3, carb: 24.8, gord: 0.3, unidadeGramas: 100, unidadeNome: "pedaço" },
+  { id: 152, nome: "Milho verde cozido", grupo: "CARBOIDRATO", cal: 123, prot: 3.4, carb: 27, gord: 1.4, unidadeGramas: 100, unidadeNome: "espiga" },
+  { id: 153, nome: "Pipoca estourada", grupo: "CARBOIDRATO", cal: 387, prot: 12.7, carb: 77.6, gord: 4.5, unidadeGramas: 30, unidadeNome: "xícara" },
+  { id: 154, nome: "Sucrilhos", grupo: "CARBOIDRATO", cal: 378, prot: 7, carb: 84, gord: 0.9, unidadeGramas: 30, unidadeNome: "xícara" },
+  { id: 155, nome: "Granola light", grupo: "CARBOIDRATO", cal: 360, prot: 10, carb: 68, gord: 6.5, unidadeGramas: 40, unidadeNome: "porção" },
+  { id: 156, nome: "Cereal de milho", grupo: "CARBOIDRATO", cal: 370, prot: 7.5, carb: 83, gord: 0.5, unidadeGramas: 30, unidadeNome: "xícara" },
+  { id: 157, nome: "Doce de leite", grupo: "CARBOIDRATO", cal: 315, prot: 6.5, carb: 56, gord: 7.3, unidadeGramas: 20, unidadeNome: "col. sopa" },
+  { id: 158, nome: "Pão de queijo", grupo: "CARBOIDRATO", cal: 335, prot: 8.2, carb: 44.7, gord: 13.6, unidadeGramas: 40, unidadeNome: "unidade" },
+  { id: 159, nome: "Bolo simples", grupo: "CARBOIDRATO", cal: 297, prot: 5.3, carb: 50.4, gord: 8.7, unidadeGramas: 50, unidadeNome: "fatia" },
+  { id: 160, nome: "Biscoito cream cracker", grupo: "CARBOIDRATO", cal: 432, prot: 11.3, carb: 71.3, gord: 10.6, unidadeGramas: 6, unidadeNome: "unidade" },
+  // FRUTAS
+  { id: 170, nome: "Banana nanica", grupo: "CARBOIDRATO", cal: 92, prot: 1.3, carb: 23.8, gord: 0.1, unidadeGramas: 100, unidadeNome: "unidade" },
+  { id: 171, nome: "Banana prata", grupo: "CARBOIDRATO", cal: 98, prot: 1.3, carb: 26, gord: 0.1, unidadeGramas: 90, unidadeNome: "unidade" },
+  { id: 172, nome: "Banana da terra", grupo: "CARBOIDRATO", cal: 128, prot: 1.1, carb: 33.7, gord: 0.2, unidadeGramas: 150, unidadeNome: "unidade" },
+  { id: 174, nome: "Maçã fuji", grupo: "CARBOIDRATO", cal: 56, prot: 0.3, carb: 14.9, gord: 0.1, unidadeGramas: 130, unidadeNome: "unidade" },
+  { id: 175, nome: "Maçã verde", grupo: "CARBOIDRATO", cal: 52, prot: 0.3, carb: 13.8, gord: 0.2, unidadeGramas: 130, unidadeNome: "unidade" },
+  { id: 176, nome: "Pera", grupo: "CARBOIDRATO", cal: 53, prot: 0.4, carb: 14.2, gord: 0.1, unidadeGramas: 150, unidadeNome: "unidade" },
+  { id: 177, nome: "Manga palmer", grupo: "CARBOIDRATO", cal: 51, prot: 0.5, carb: 13.4, gord: 0.3, unidadeGramas: 200, unidadeNome: "unidade" },
+  { id: 179, nome: "Uva rubi", grupo: "CARBOIDRATO", cal: 50, prot: 0.9, carb: 13.9, gord: 0.4, unidadeGramas: 10, unidadeNome: "uva" },
+  { id: 181, nome: "Morango", grupo: "CARBOIDRATO", cal: 30, prot: 0.9, carb: 6.8, gord: 0.3, unidadeGramas: 12, unidadeNome: "morango" },
+  { id: 185, nome: "Melancia", grupo: "CARBOIDRATO", cal: 33, prot: 0.9, carb: 7.2, gord: 0.3, unidadeGramas: 100, unidadeNome: "fatia" },
+  { id: 186, nome: "Melão", grupo: "CARBOIDRATO", cal: 29, prot: 0.7, carb: 7.5, gord: 0.1, unidadeGramas: 100, unidadeNome: "fatia" },
+  { id: 187, nome: "Mamão papaia", grupo: "CARBOIDRATO", cal: 45, prot: 0.8, carb: 11.6, gord: 0.1, unidadeGramas: 100, unidadeNome: "fatia" },
+  { id: 189, nome: "Abacaxi", grupo: "CARBOIDRATO", cal: 48, prot: 0.9, carb: 12.3, gord: 0.1, unidadeGramas: 100, unidadeNome: "fatia" },
+  { id: 190, nome: "Kiwi", grupo: "CARBOIDRATO", cal: 51, prot: 1.1, carb: 12, gord: 0.6, unidadeGramas: 70, unidadeNome: "unidade" },
+  { id: 191, nome: "Laranja pera", grupo: "CARBOIDRATO", cal: 37, prot: 1, carb: 9, gord: 0.1, unidadeGramas: 130, unidadeNome: "unidade" },
+  { id: 193, nome: "Tangerina", grupo: "CARBOIDRATO", cal: 38, prot: 0.9, carb: 9.2, gord: 0.2, unidadeGramas: 100, unidadeNome: "unidade" },
+  { id: 194, nome: "Goiaba vermelha", grupo: "CARBOIDRATO", cal: 54, prot: 1.1, carb: 14.3, gord: 0.4, unidadeGramas: 100, unidadeNome: "unidade" },
+  { id: 196, nome: "Maracujá", grupo: "CARBOIDRATO", cal: 68, prot: 2, carb: 13.6, gord: 2, unidadeGramas: 100, unidadeNome: "unidade" },
+  { id: 197, nome: "Caqui", grupo: "CARBOIDRATO", cal: 71, prot: 0.6, carb: 19.3, gord: 0.2, unidadeGramas: 100, unidadeNome: "unidade" },
+  { id: 198, nome: "Pêssego", grupo: "CARBOIDRATO", cal: 36, prot: 0.9, carb: 9.5, gord: 0.1, unidadeGramas: 100, unidadeNome: "unidade" },
+  { id: 199, nome: "Ameixa vermelha", grupo: "CARBOIDRATO", cal: 53, prot: 0.8, carb: 13.9, gord: 0.2, unidadeGramas: 60, unidadeNome: "unidade" },
+
+  // ========== GORDURAS (50+ opções) ==========
+  { id: 210, nome: "Abacate", grupo: "GORDURA", cal: 96, prot: 1.2, carb: 6, gord: 8.4, unidadeGramas: 200, unidadeNome: "unidade" },
+  { id: 211, nome: "Guacamole", grupo: "GORDURA", cal: 112, prot: 1.4, carb: 7.2, gord: 9.1, unidadeGramas: 50, unidadeNome: "porção" },
+  { id: 215, nome: "Azeite de oliva extra virgem", grupo: "GORDURA", cal: 884, prot: 0, carb: 0, gord: 100, unidadeGramas: 13, unidadeNome: "col. sopa", densidadeMl: 0.91 },
+  { id: 216, nome: "Óleo de coco", grupo: "GORDURA", cal: 862, prot: 0, carb: 0, gord: 100, unidadeGramas: 13, unidadeNome: "col. sopa", densidadeMl: 0.92 },
+  { id: 217, nome: "Óleo de abacate", grupo: "GORDURA", cal: 884, prot: 0, carb: 0, gord: 100, unidadeGramas: 13, unidadeNome: "col. sopa", densidadeMl: 0.91 },
+  { id: 225, nome: "Castanha de caju", grupo: "GORDURA", cal: 553, prot: 18.5, carb: 29.1, gord: 43.9, unidadeGramas: 3, unidadeNome: "castanha" },
+  { id: 226, nome: "Castanha do Pará", grupo: "GORDURA", cal: 656, prot: 14.5, carb: 12.3, gord: 66.4, unidadeGramas: 5, unidadeNome: "castanha" },
+  { id: 227, nome: "Amêndoas", grupo: "GORDURA", cal: 579, prot: 21.2, carb: 21.7, gord: 49.9, unidadeGramas: 1.2, unidadeNome: "amêndoa" },
+  { id: 228, nome: "Nozes", grupo: "GORDURA", cal: 654, prot: 15.2, carb: 13.7, gord: 65.2, unidadeGramas: 5, unidadeNome: "noz" },
+  { id: 229, nome: "Avelãs", grupo: "GORDURA", cal: 628, prot: 15, carb: 16.7, gord: 60.8, unidadeGramas: 1.3, unidadeNome: "avelã" },
+  { id: 230, nome: "Pistache", grupo: "GORDURA", cal: 560, prot: 20.3, carb: 27.5, gord: 45.4, unidadeGramas: 0.8, unidadeNome: "pistache" },
+  { id: 231, nome: "Macadâmia", grupo: "GORDURA", cal: 718, prot: 7.9, carb: 13.8, gord: 75.8, unidadeGramas: 2.5, unidadeNome: "macadâmia" },
+  { id: 232, nome: "Amendoim torrado", grupo: "GORDURA", cal: 544, prot: 23.9, carb: 20.3, gord: 43.9, unidadeGramas: 0.8, unidadeNome: "amendoim" },
+  { id: 240, nome: "Pasta de amendoim integral", grupo: "GORDURA", cal: 588, prot: 25, carb: 20, gord: 50, unidadeGramas: 16, unidadeNome: "col. sopa" },
+  { id: 241, nome: "Pasta de amêndoas", grupo: "GORDURA", cal: 614, prot: 21, carb: 20, gord: 55, unidadeGramas: 16, unidadeNome: "col. sopa" },
+  { id: 242, nome: "Tahini (pasta de gergelim)", grupo: "GORDURA", cal: 595, prot: 17, carb: 26, gord: 53, unidadeGramas: 15, unidadeNome: "col. sopa" },
+  { id: 244, nome: "Homus tradicional", grupo: "GORDURA", cal: 166, prot: 8, carb: 14, gord: 10, unidadeGramas: 50, unidadeNome: "porção" },
+  { id: 250, nome: "Semente de chia", grupo: "GORDURA", cal: 486, prot: 16.5, carb: 42.1, gord: 30.7, unidadeGramas: 12, unidadeNome: "col. sopa" },
+  { id: 251, nome: "Semente de linhaça", grupo: "GORDURA", cal: 495, prot: 14.1, carb: 43.3, gord: 32.3, unidadeGramas: 11, unidadeNome: "col. sopa" },
+  { id: 252, nome: "Semente de girassol", grupo: "GORDURA", cal: 584, prot: 20.8, carb: 20, gord: 51.5, unidadeGramas: 10, unidadeNome: "col. sopa" },
+  { id: 253, nome: "Semente de abóbora", grupo: "GORDURA", cal: 446, prot: 18.6, carb: 53.8, gord: 19.4, unidadeGramas: 10, unidadeNome: "col. sopa" },
+  { id: 260, nome: "Coco seco ralado", grupo: "GORDURA", cal: 354, prot: 3.3, carb: 6.2, gord: 36, unidadeGramas: 100, unidadeNome: "xícara" },
+  { id: 261, nome: "Leite de coco", grupo: "GORDURA", cal: 154, prot: 1.6, carb: 3.4, gord: 15.1, unidadeGramas: 100, unidadeNome: "copo", densidadeMl: 0.98 },
+  { id: 263, nome: "Água de coco", grupo: "GORDURA", cal: 19, prot: 0.7, carb: 3.7, gord: 0.2, unidadeGramas: 200, unidadeNome: "copo", densidadeMl: 1.02 },
+  { id: 270, nome: "Azeitona verde", grupo: "GORDURA", cal: 134, prot: 1, carb: 3.8, gord: 13.3, unidadeGramas: 5, unidadeNome: "azeitona" },
+  { id: 271, nome: "Azeitona preta", grupo: "GORDURA", cal: 115, prot: 0.8, carb: 6, gord: 10.7, unidadeGramas: 5, unidadeNome: "azeitona" },
+  { id: 280, nome: "Manteiga", grupo: "GORDURA", cal: 717, prot: 0.9, carb: 0.1, gord: 81.1, unidadeGramas: 10, unidadeNome: "col. sopa" },
+  { id: 281, nome: "Manteiga ghee", grupo: "GORDURA", cal: 876, prot: 0, carb: 0, gord: 99.5, unidadeGramas: 13, unidadeNome: "col. sopa" },
+  { id: 282, nome: "Cream cheese", grupo: "GORDURA", cal: 342, prot: 5.9, carb: 5.5, gord: 34, unidadeGramas: 30, unidadeNome: "col. sopa" },
+  { id: 283, nome: "Creme de leite", grupo: "GORDURA", cal: 195, prot: 2.1, carb: 3, gord: 20, unidadeGramas: 50, unidadeNome: "col. sopa", densidadeMl: 1.01 },
+  { id: 284, nome: "Requeijão cremoso", grupo: "GORDURA", cal: 270, prot: 7.3, carb: 3.7, gord: 25.8, unidadeGramas: 30, unidadeNome: "col. sopa" },
+  { id: 290, nome: "Gema de ovo", grupo: "GORDURA", cal: 322, prot: 15.8, carb: 3.6, gord: 26.5, unidadeGramas: 17, unidadeNome: "gema" },
+  { id: 291, nome: "Maionese", grupo: "GORDURA", cal: 680, prot: 1.1, carb: 2.7, gord: 75, unidadeGramas: 15, unidadeNome: "col. sopa" },
+  { id: 292, nome: "Maionese light", grupo: "GORDURA", cal: 234, prot: 0.9, carb: 15.6, gord: 18.4, unidadeGramas: 15, unidadeNome: "col. sopa" },
+  { id: 294, nome: "Chocolate 70% cacau", grupo: "GORDURA", cal: 598, prot: 7.8, carb: 45.9, gord: 42.7, unidadeGramas: 20, unidadeNome: "quadrado" },
+  { id: 295, nome: "Cacau em pó", grupo: "GORDURA", cal: 228, prot: 19.6, carb: 57.9, gord: 13.7, unidadeGramas: 10, unidadeNome: "col. sopa" },
+];
+
+// ========== STATE ==========
+let html5QrcodeScanner = null;
+let produtoEscaneado = null;
+let currentFilter = 'all';
+
+// ========== INIT ==========
+document.addEventListener('DOMContentLoaded', function() {
+  const select = document.getElementById('food-select');
+  const grupos = ['PROTEÍNA', 'CARBOIDRATO', 'GORDURA'];
+  grupos.forEach(grupo => {
+    const optgroup = document.createElement('optgroup');
+    optgroup.label = grupo === 'PROTEÍNA' ? '🥩 PROTEÍNAS' : grupo === 'CARBOIDRATO' ? '🍚 CARBOIDRATOS' : '🥑 GORDURAS';
+    DATABASE.filter(f => f.grupo === grupo)
+      .sort((a, b) => a.nome.localeCompare(b.nome))
+      .forEach(food => {
+        const option = document.createElement('option');
+        option.value = food.id;
+        option.textContent = food.nome;
+        optgroup.appendChild(option);
+      });
+    select.appendChild(optgroup);
+  });
+});
+
+// ========== TABS ==========
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ========== FILTERS ==========
+function setFilter(el) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  currentFilter = el.dataset.filter;
+}
+
+// ========== UNIT HELPER ==========
+function atualizarUnidadeHelper() {
+  const foodId = parseInt(document.getElementById('food-select').value);
+  const helper = document.getElementById('unit-helper');
+  if (!foodId) { helper.textContent = ''; return; }
+  const alimento = DATABASE.find(f => f.id === foodId);
+  if (alimento) helper.textContent = '1 ' + alimento.unidadeNome + ' = ' + alimento.unidadeGramas + 'g';
+}
+
+function converterParaGramas(quantidade, unidade, alimento) {
+  if (unidade === 'g') return quantidade;
+  if (unidade === 'ml') return quantidade * (alimento.densidadeMl || 1);
+  if (unidade === 'unidade') return quantidade * alimento.unidadeGramas;
+  return quantidade;
+}
+
+// ========== CALCULAR SUBSTITUIÇÕES ==========
+function calcularSubstituicoes() {
+  const foodId = parseInt(document.getElementById('food-select').value);
+  const quantidade = parseFloat(document.getElementById('quantity').value);
+  const unidade = document.getElementById('unit').value;
+  if (!foodId || !quantidade || quantidade <= 0) { alert('Selecione um alimento e informe uma quantidade!'); return; }
+
+  const alimento = DATABASE.find(f => f.id === foodId);
+  const qGramas = converterParaGramas(quantidade, unidade, alimento);
+  const fator = qGramas / 100;
+  const valores = {
+    nome: alimento.nome, grupo: alimento.grupo, quantidadeGramas: qGramas,
+    cal: (alimento.cal * fator).toFixed(1),
+    prot: (alimento.prot * fator).toFixed(1),
+    carb: (alimento.carb * fator).toFixed(1),
+    gord: (alimento.gord * fator).toFixed(1)
+  };
+
+  const unidadeTexto = unidade === 'g' ? 'g' : unidade === 'ml' ? 'ml' : (quantidade === 1 ? alimento.unidadeNome : alimento.unidadeNome + 's');
+  document.getElementById('original-name').textContent = valores.nome + ' - ' + quantidade + ' ' + unidadeTexto + ' (' + qGramas.toFixed(0) + 'g)';
+  document.getElementById('food-type').textContent = valores.grupo;
+  document.getElementById('original-cal').textContent = Math.round(parseFloat(valores.cal));
+  document.getElementById('original-prot').textContent = valores.prot + 'g';
+  document.getElementById('original-carb').textContent = valores.carb + 'g';
+  document.getElementById('original-fat').textContent = valores.gord + 'g';
+  document.getElementById('original-display').style.display = 'block';
+
+  const subs = calcularSubstituicoesExatas(valores);
+  exibirSubstituicoes(subs, valores);
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('results-section').style.display = 'block';
+  document.getElementById('results-section').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function calcularSubstituicoesExatas(valoresOriginais) {
+  let alimentos = DATABASE.filter(a => a.grupo === valoresOriginais.grupo);
+  const subs = [];
+  alimentos.forEach(alimento => {
+    const qGramas = (parseFloat(valoresOriginais.cal) / alimento.cal) * 100;
+    if (qGramas > 0 && qGramas < 2000) {
+      const fator = qGramas / 100;
+      const qMl = alimento.densidadeMl ? qGramas / alimento.densidadeMl : null;
+      const qUnidades = qGramas / alimento.unidadeGramas;
+      const sub = {
+        nome: alimento.nome,
+        quantidadeGramas: Math.round(qGramas),
+        quantidadeMl: qMl ? Math.round(qMl) : null,
+        quantidadeUnidades: qUnidades,
+        unidadeNome: alimento.unidadeNome,
+        cal: Math.round(alimento.cal * fator),
+        prot: (alimento.prot * fator).toFixed(1),
+        carb: (alimento.carb * fator).toFixed(1),
+        gord: (alimento.gord * fator).toFixed(1),
+        difProt: ((alimento.prot * fator) - parseFloat(valoresOriginais.prot)).toFixed(1),
+        difCarb: ((alimento.carb * fator) - parseFloat(valoresOriginais.carb)).toFixed(1),
+        difGord: ((alimento.gord * fator) - parseFloat(valoresOriginais.gord)).toFixed(1),
+        _alimento: alimento
+      };
+      // Apply filter
+      if (currentFilter === 'lowcal' && sub.cal > parseFloat(valoresOriginais.cal)) return;
+      if (currentFilter === 'highprot' && parseFloat(sub.prot) <= parseFloat(valoresOriginais.prot)) return;
+      if (currentFilter === 'lowcarb' && parseFloat(sub.carb) >= parseFloat(valoresOriginais.carb)) return;
+      subs.push(sub);
+    }
+  });
+  subs.sort((a, b) => a.nome.localeCompare(b.nome));
+  return subs;
+}
+
+function exibirSubstituicoes(subs, valoresOriginais) {
+  const container = document.getElementById('substitutions-container');
+  const titleEl = document.getElementById('results-title');
+  const countEl = document.getElementById('results-count');
+  const grupoNome = valoresOriginais.grupo === 'PROTEÍNA' ? 'PROTEÍNAS' : valoresOriginais.grupo === 'CARBOIDRATO' ? 'CARBOIDRATOS' : 'GORDURAS';
+  titleEl.innerHTML = 'Substituições de ' + grupoNome + ' <span class="precision-badge">Ordem Alfabética</span>';
+  countEl.textContent = subs.length + ' opções encontradas';
+  container.innerHTML = subs.map(sub => {
+    let porcoesHtml = '<span class="portion-badge">' + sub.quantidadeGramas + 'g</span>';
+    if (sub.quantidadeMl) porcoesHtml += '<span class="portion-badge">' + sub.quantidadeMl + 'ml</span>';
+    if (sub.quantidadeUnidades < 20) {
+      const q = sub.quantidadeUnidades.toFixed(1);
+      porcoesHtml += '<span class="portion-badge">' + q + ' ' + sub.unidadeNome + (q > 1 ? 's' : '') + '</span>';
+    }
+    return '<div class="substitution-card"><div class="substitution-name">' + sub.nome + '</div><div class="substitution-portions">' + porcoesHtml + '</div><div class="substitution-macros"><div class="sub-macro"><span class="sub-macro-value">' + sub.cal + '</span><span class="sub-macro-label">kcal</span></div><div class="sub-macro"><span class="sub-macro-value">' + sub.prot + '</span><span class="sub-macro-label">prot (g)</span></div><div class="sub-macro"><span class="sub-macro-value">' + sub.carb + '</span><span class="sub-macro-label">carb (g)</span></div><div class="sub-macro"><span class="sub-macro-value">' + sub.gord + '</span><span class="sub-macro-label">gord (g)</span></div></div><div class="differences">' + criarBadge('Prot', sub.difProt) + criarBadge('Carb', sub.difCarb) + criarBadge('Gord', sub.difGord) + '</div></div>';
+  }).join('');
+}
+
+function criarBadge(label, valor) {
+  const val = parseFloat(valor);
+  let cls = 'diff-neutral', sinal = '', texto = '';
+  if (Math.abs(val) < 0.5) { texto = label + ': ≈0g'; }
+  else {
+    sinal = val > 0 ? '+' : '';
+    cls = (val > 0 && label === 'Prot') || (val < 0 && label !== 'Prot') ? 'diff-positive' : 'diff-negative';
+    texto = label + ': ' + sinal + val.toFixed(1) + 'g';
+  }
+  return '<span class="difference-badge ' + cls + '">' + texto + '</span>';
+}
+
+// ========== SCANNER ==========
+function iniciarScanner() {
+  const readerDiv = document.getElementById('reader');
+  readerDiv.style.display = 'block';
+  document.getElementById('start-scanner-btn').style.display = 'none';
+  document.getElementById('stop-scanner-btn').style.display = 'flex';
+  const config = {
+    fps: 15, qrbox: { width: 300, height: 200 }, aspectRatio: 1.5,
+    videoConstraints: { facingMode: { ideal: "environment" } },
+    experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+    formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8, Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E],
+    rememberLastUsedCamera: true, showTorchButtonIfSupported: true, showZoomSliderIfSupported: true
+  };
+  html5QrcodeScanner = new Html5QrcodeScanner("reader", config, false);
+  html5QrcodeScanner.render(onScanSuccess, function(){});
+}
+
+function pararScanner() {
+  if (html5QrcodeScanner) {
+    html5QrcodeScanner.clear();
+    document.getElementById('reader').style.display = 'none';
+    document.getElementById('start-scanner-btn').style.display = 'flex';
+    document.getElementById('stop-scanner-btn').style.display = 'none';
+  }
+}
+
+function buscarPorCodigo() {
+  const code = document.getElementById('barcode-input').value.trim();
+  if (!code || code.length < 8) { alert('Digite um código de barras válido (8-13 dígitos)'); return; }
+  onScanSuccess(code);
+}
+
+async function onScanSuccess(decodedText) {
+  pararScanner();
+  document.getElementById('scanner-result').innerHTML = '<div class="loading"><div class="spinner"></div><p>Carregando...</p></div>';
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
+    const response = await fetch('https://world.openfoodfacts.org/api/v2/product/' + decodedText + '.json?fields=product_name,brands,image_url,product_quantity,serving_quantity,quantity,nutriments', { signal: controller.signal });
+    clearTimeout(timeoutId);
+    const data = await response.json();
+    if (data.status === 1) {
+      const product = data.product;
+      const n = product.nutriments;
+      let qEmb = 100, textoQ = '100g (padrão)';
+      if (product.product_quantity && product.product_quantity > 0 && product.product_quantity < 2000) {
+        qEmb = product.product_quantity; textoQ = qEmb + 'g (embalagem inteira)';
+      } else if (product.serving_quantity && product.serving_quantity > 0 && product.serving_quantity < 500) {
+        qEmb = product.serving_quantity; textoQ = qEmb + 'g (1 porção)';
+      } else if (product.quantity) {
+        const m = product.quantity.match(/(\d+)\s*(g|ml)/i);
+        if (m && parseInt(m[1]) > 0 && parseInt(m[1]) < 2000) { qEmb = parseInt(m[1]); textoQ = qEmb + 'g (produto)'; }
+      }
+      const f = qEmb / 100;
+      const prot = (n['proteins_100g'] || 0) * f;
+      const carb = (n['carbohydrates_100g'] || 0) * f;
+      const gord = (n['fat_100g'] || 0) * f;
+      const cal = (n['energy-kcal_100g'] || 0) * f;
+      let grupo = 'CARBOIDRATO';
+      if (prot > 10 && prot > carb && prot > gord) grupo = 'PROTEÍNA';
+      else if (gord > 15 && gord > prot && gord > carb) grupo = 'GORDURA';
+      produtoEscaneado = { nome: product.product_name || 'Produto', marca: product.brands || 'Marca desconhecida', barcode: decodedText, imagem: product.image_url || '', grupo, cal, prot, carb, gord, quantidadePadrao: qEmb, quantidadeTexto: textoQ };
+      exibirProdutoEscaneado(produtoEscaneado);
+      document.getElementById('scanner-result').innerHTML = '<div class="success-message">✅ Produto carregado! <strong>Valores da ' + textoQ + '</strong></div>';
+    } else {
+      document.getElementById('scanner-result').innerHTML = '<div class="error-message">❌ Produto não encontrado. Código: ' + decodedText + '</div>';
+    }
+  } catch (error) {
+    document.getElementById('scanner-result').innerHTML = '<div class="error-message">' + (error.name === 'AbortError' ? '⏱️ Tempo esgotado.' : '❌ Erro ao buscar.') + ' Tente novamente.</div>';
+  }
+}
+
+function exibirProdutoEscaneado(p) {
+  document.getElementById('product-name').textContent = p.nome;
+  document.getElementById('product-brand').textContent = p.marca;
+  document.getElementById('product-barcode').textContent = 'Código: ' + p.barcode;
+  document.getElementById('product-image').src = p.imagem || 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect fill="%23eee" width="80" height="80"/><text x="40" y="45" text-anchor="middle" fill="%23999" font-size="12">📦</text></svg>';
+  document.getElementById('product-cal').textContent = Math.round(p.cal);
+  document.getElementById('product-prot').textContent = p.prot.toFixed(1);
+  document.getElementById('product-carb').textContent = p.carb.toFixed(1);
+  document.getElementById('product-fat').textContent = p.gord.toFixed(1);
+  document.getElementById('scanned-quantity').value = p.quantidadePadrao || 100;
+  const infoBox = document.getElementById('product-info-box');
+  infoBox.innerHTML = '<strong>✅ VALORES DA ' + p.quantidadeTexto.toUpperCase() + '</strong><br><small>Os macros acima são do produto INTEIRO que você escaneou!</small>';
+  document.getElementById('scanned-product').classList.add('show');
+}
+
+function limparProdutoEscaneado() {
+  document.getElementById('scanned-product').classList.remove('show');
+  document.getElementById('scanner-result').innerHTML = '';
+  document.getElementById('barcode-input').value = '';
+  produtoEscaneado = null;
+}
+
+function calcularSubstituicoesEscaneado() {
+  if (!produtoEscaneado) return;
+  const q = parseFloat(document.getElementById('scanned-quantity').value);
+  if (!q || q <= 0) { alert('Informe uma quantidade válida!'); return; }
+  const f = q / 100;
+  const valores = {
+    nome: produtoEscaneado.nome, grupo: produtoEscaneado.grupo, quantidadeGramas: q,
+    cal: (produtoEscaneado.cal * f).toFixed(1), prot: (produtoEscaneado.prot * f).toFixed(1),
+    carb: (produtoEscaneado.carb * f).toFixed(1), gord: (produtoEscaneado.gord * f).toFixed(1)
+  };
+  document.getElementById('original-name').textContent = valores.nome + ' - ' + q + 'g';
+  document.getElementById('food-type').textContent = valores.grupo + ' (ESCANEADO)';
+  document.getElementById('original-cal').textContent = Math.round(parseFloat(valores.cal));
+  document.getElementById('original-prot').textContent = valores.prot + 'g';
+  document.getElementById('original-carb').textContent = valores.carb + 'g';
+  document.getElementById('original-fat').textContent = valores.gord + 'g';
+  document.getElementById('original-display').style.display = 'block';
+  const subs = calcularSubstituicoesExatas(valores);
+  exibirSubstituicoes(subs, valores);
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('results-section').style.display = 'block';
+  document.getElementById('results-section').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+// ========== FOTO DO PRATO ==========
+function handlePhotoSelect(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const preview = document.getElementById('photo-preview');
+    preview.src = e.target.result;
+    preview.style.display = 'block';
+    document.getElementById('photo-placeholder').style.display = 'none';
+    document.getElementById('photo-drop').classList.add('has-image');
+    document.getElementById('analyze-btn').disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+function limparFoto() {
+  document.getElementById('photo-preview').style.display = 'none';
+  document.getElementById('photo-preview').src = '';
+  document.getElementById('photo-placeholder').style.display = 'block';
+  document.getElementById('photo-drop').classList.remove('has-image');
+  document.getElementById('photo-input').value = '';
+  document.getElementById('analyze-btn').disabled = true;
+  document.getElementById('photo-result').innerHTML = '';
+  document.getElementById('plate-description').value = '';
+}
+
+function analisarFoto() {
+  document.getElementById('photo-result').innerHTML = '<div class="scanner-info" style="text-align:center;"><h4>⚠️ Funcionalidade em configuração</h4><p>Para ativar a análise por foto, é necessário configurar uma chave de API de IA. Entre em contato com o suporte da FG SQUAD para ativação.</p></div>';
+}
+
+// ========== SERVICE WORKER ==========
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('service-worker.js')
+      .then(function(r) { console.log('SW registrado:', r.scope); })
+      .catch(function(e) { console.log('SW erro:', e); });
+  });
+}
+</script>
+</body>
+</html>
