@@ -1,5 +1,7 @@
 # FG Mapa de Trocas — Melhoria de UX + Migração para TACO
 
+> Status: implementado em 2026-08-05.
+
 Data: 2026-08-04
 
 ## Contexto
