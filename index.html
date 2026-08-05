@@ -221,6 +221,20 @@ textarea { resize:vertical; min-height:80px; }
   border-color:var(--pink);
 }
 
+/* ===== HISTORY ===== */
+.history-panel { margin-bottom:1.5rem; }
+.history-label {
+  font-size:0.85rem; font-weight:600; color:var(--gray-600); margin-bottom:8px;
+}
+.history-list { display:flex; flex-wrap:wrap; gap:8px; }
+.history-chip {
+  padding:8px 14px; border-radius:20px; border:2px solid var(--gray-100);
+  background:var(--white); font-family:'Manrope',sans-serif; font-size:0.8rem;
+  font-weight:600; color:var(--gray-600); cursor:pointer; transition:all 0.2s;
+  min-height:44px;
+}
+.history-chip:hover { border-color:var(--pink); color:var(--pink); }
+
 /* ===== BUTTONS ===== */
 .btn {
   padding:14px 28px; border:none; border-radius:var(--radius-sm);
@@ -493,6 +507,11 @@ textarea { resize:vertical; min-height:80px; }
       </div>
 
       <button class="btn btn-primary" onclick="calcularSubstituicoes()">🔍 Calcular Trocas</button>
+    </div>
+
+    <div class="history-panel" id="history-panel" style="display:none;">
+      <div class="history-label">🕒 Últimas trocas</div>
+      <div class="history-list" id="history-list"></div>
     </div>
 
     <div class="original-food-display" id="original-display">
@@ -796,6 +815,7 @@ let currentFilter = 'all';
 // ========== INIT ==========
 document.addEventListener('DOMContentLoaded', function() {
   inicializarBuscaAlimento();
+  renderizarHistorico();
 });
 
 // ========== TABS ==========
@@ -949,7 +969,6 @@ function exibirResultadoTroca(valores) {
   document.getElementById('empty-state').style.display = 'none';
   document.getElementById('results-section').style.display = 'block';
   document.getElementById('results-section').scrollIntoView({ behavior:'smooth', block:'start' });
-  // Task 4 (history) adds a salvarNoHistorico(...) call at the call sites below, not here.
 }
 
 function calcularSubstituicoes() {
@@ -969,6 +988,7 @@ function calcularSubstituicoes() {
     origemId: alimento.id
   });
   exibirResultadoTroca(valores);
+  salvarNoHistorico({ tipo: 'manual', nome: alimento.nome, quantidade: quantidade, unidade: unidade, foodId: alimento.id, timestamp: Date.now() });
 }
 
 function calcularSubstituicoesExatas(valoresOriginais) {
@@ -1034,6 +1054,61 @@ function criarBadge(label, valor) {
     texto = label + ': ' + sinal + val.toFixed(1) + 'g';
   }
   return '<span class="difference-badge ' + cls + '">' + texto + '</span>';
+}
+
+// ========== HISTÓRICO ==========
+const HISTORICO_KEY = 'fgt_historico';
+const HISTORICO_MAX = 10;
+
+function carregarHistorico() {
+  try {
+    return JSON.parse(localStorage.getItem(HISTORICO_KEY)) || [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function salvarNoHistorico(entrada) {
+  let historico = carregarHistorico();
+  historico.unshift(entrada);
+  historico = historico.filter(function(h, i, arr) {
+    return arr.findIndex(function(x) { return x.nome === h.nome && x.quantidade === h.quantidade && x.unidade === h.unidade; }) === i;
+  });
+  localStorage.setItem(HISTORICO_KEY, JSON.stringify(historico.slice(0, HISTORICO_MAX)));
+  renderizarHistorico();
+}
+
+function renderizarHistorico() {
+  const historico = carregarHistorico();
+  const painel = document.getElementById('history-panel');
+  const lista = document.getElementById('history-list');
+  if (!historico.length) { painel.style.display = 'none'; return; }
+  painel.style.display = 'block';
+  lista.innerHTML = historico.map(function(h, i) {
+    return '<button type="button" class="history-chip" data-index="' + i + '">' + h.nome + ' — ' + h.quantidade + h.unidade + '</button>';
+  }).join('');
+  Array.prototype.forEach.call(lista.querySelectorAll('.history-chip'), function(btn) {
+    btn.addEventListener('click', function() { refazerDoHistorico(parseInt(btn.dataset.index)); });
+  });
+}
+
+function refazerDoHistorico(index) {
+  const historico = carregarHistorico();
+  const h = historico[index];
+  if (!h) return;
+  if (h.tipo === 'manual') {
+    switchTab('trocas', document.querySelector('.tab-btn[data-tab="trocas"]'));
+    document.getElementById('food-search').value = h.nome;
+    document.getElementById('food-select-value').value = h.foodId;
+    document.getElementById('quantity').value = h.quantidade;
+    document.getElementById('unit').value = h.unidade;
+    atualizarUnidadeHelper();
+    calcularSubstituicoes();
+  } else {
+    switchTab('scanner', document.querySelector('.tab-btn[data-tab="scanner"]'));
+    document.getElementById('barcode-input').value = h.barcode;
+    onScanSuccess(h.barcode);
+  }
 }
 
 // ========== SCANNER ==========
@@ -1142,6 +1217,7 @@ function calcularSubstituicoesEscaneado() {
     origemId: null
   });
   exibirResultadoTroca(valores);
+  salvarNoHistorico({ tipo: 'scanner', nome: produtoEscaneado.nome, quantidade: q, unidade: 'g', barcode: produtoEscaneado.barcode, timestamp: Date.now() });
 }
 
 // ========== SERVICE WORKER ==========
