@@ -371,22 +371,6 @@ textarea { resize:vertical; min-height:80px; }
 .empty-icon { font-size:4rem; margin-bottom:0.5rem; }
 .empty-state h3 { color:var(--gray-600); margin-bottom:0.25rem; }
 
-/* ===== PHOTO TAB ===== */
-.photo-drop {
-  border:2px dashed var(--gray-200); border-radius:var(--radius);
-  padding:2rem; text-align:center; cursor:pointer;
-  transition:all 0.3s; margin-bottom:1rem;
-  position:relative; overflow:hidden;
-}
-.photo-drop:hover { border-color:var(--pink); background:var(--pink-light); }
-.photo-drop.has-image { border-style:solid; border-color:var(--pink); }
-.photo-preview {
-  max-width:100%; max-height:300px; border-radius:8px;
-  display:none; margin:0 auto;
-}
-.photo-placeholder { color:var(--gray-400); font-size:0.9rem; }
-.photo-placeholder .icon { font-size:2rem; display:block; margin-bottom:0.5rem; }
-
 /* ===== LOADING / SUCCESS / ERROR ===== */
 .loading { text-align:center; padding:2rem; }
 .spinner {
@@ -442,9 +426,8 @@ textarea { resize:vertical; min-height:80px; }
 <!-- ===== TABS ===== -->
 <div class="tabs-container">
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('trocas')">🔄 Trocas Alimentares</button>
-    <button class="tab-btn" onclick="switchTab('scanner')">📷 Escanear Produto</button>
-    <button class="tab-btn" onclick="switchTab('foto')">📸 Foto do Prato</button>
+    <button class="tab-btn active" data-tab="trocas" onclick="switchTab('trocas', this)">🔄 Trocas Alimentares</button>
+    <button class="tab-btn" data-tab="scanner" onclick="switchTab('scanner', this)">📷 Escanear Produto</button>
   </div>
 </div>
 
@@ -564,41 +547,6 @@ textarea { resize:vertical; min-height:80px; }
     </div>
   </div>
 
-  <!-- TAB 3: FOTO DO PRATO -->
-  <div id="tab-foto" class="tab-content">
-    <div class="card">
-      <h2 class="card-title">Foto do Prato</h2>
-      <p class="card-desc">Envie uma foto do seu prato para receber uma estimativa de calorias e macronutrientes. Os valores são <strong>aproximados</strong> e servem como apoio.</p>
-
-      <div class="step-label"><span class="step-num">1</span> Descreva o prato (opcional)</div>
-      <div class="form-group">
-        <textarea id="plate-description" placeholder="Ex: arroz integral, frango grelhado, salada com azeite..."></textarea>
-        <small style="color:var(--gray-400);">A descrição ajuda a IA a entender melhor o prato.</small>
-      </div>
-
-      <div class="step-label"><span class="step-num">2</span> Envie ou tire uma foto</div>
-      <div class="photo-drop" id="photo-drop" onclick="document.getElementById('photo-input').click()">
-        <img class="photo-preview" id="photo-preview">
-        <div class="photo-placeholder" id="photo-placeholder">
-          <span class="icon">📷</span>
-          Nenhuma foto selecionada<br>
-          <small>Clique ou arraste uma imagem aqui</small>
-        </div>
-        <input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none" onchange="handlePhotoSelect(event)">
-      </div>
-
-      <button class="btn btn-primary" id="analyze-btn" onclick="analisarFoto()" disabled>🔬 Analisar com IA</button>
-      <button class="btn btn-outline" style="margin-top:0.75rem;" onclick="limparFoto()">🗑️ Limpar foto</button>
-
-      <div id="photo-result" style="margin-top:1.5rem;"></div>
-
-      <div class="scanner-info" style="margin-top:1.5rem;">
-        <h4>⚠️ Aviso</h4>
-        <p>Esta funcionalidade requer uma chave de API de IA configurada. Os valores são estimativas aproximadas e não devem ser usados como dado clínico.</p>
-      </div>
-    </div>
-  </div>
-
   <!-- RESULTS (shared) -->
   <div class="results-section" id="results-section">
     <div class="card">
@@ -613,7 +561,7 @@ textarea { resize:vertical; min-height:80px; }
   <div class="empty-state" id="empty-state">
     <div class="empty-icon">🍽️</div>
     <h3>Escolha uma opção acima</h3>
-    <p>🔄 Calcule trocas, 📷 escaneie um produto ou 📸 analise uma foto</p>
+    <p>🔄 Calcule trocas ou 📷 escaneie um produto</p>
   </div>
 </div>
 
@@ -847,11 +795,11 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // ========== TABS ==========
-function switchTab(tab) {
+function switchTab(tab, btnEl) {
   document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
   document.getElementById('tab-' + tab).classList.add('active');
-  event.target.classList.add('active');
+  btnEl.classList.add('active');
 }
 
 // ========== FILTERS ==========
@@ -1101,37 +1049,6 @@ function calcularSubstituicoesEscaneado() {
     origemId: null
   });
   exibirResultadoTroca(valores);
-}
-
-// ========== FOTO DO PRATO ==========
-function handlePhotoSelect(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    const preview = document.getElementById('photo-preview');
-    preview.src = e.target.result;
-    preview.style.display = 'block';
-    document.getElementById('photo-placeholder').style.display = 'none';
-    document.getElementById('photo-drop').classList.add('has-image');
-    document.getElementById('analyze-btn').disabled = false;
-  };
-  reader.readAsDataURL(file);
-}
-
-function limparFoto() {
-  document.getElementById('photo-preview').style.display = 'none';
-  document.getElementById('photo-preview').src = '';
-  document.getElementById('photo-placeholder').style.display = 'block';
-  document.getElementById('photo-drop').classList.remove('has-image');
-  document.getElementById('photo-input').value = '';
-  document.getElementById('analyze-btn').disabled = true;
-  document.getElementById('photo-result').innerHTML = '';
-  document.getElementById('plate-description').value = '';
-}
-
-function analisarFoto() {
-  document.getElementById('photo-result').innerHTML = '<div class="scanner-info" style="text-align:center;"><h4>⚠️ Funcionalidade em configuração</h4><p>Para ativar a análise por foto, é necessário configurar uma chave de API de IA. Entre em contato com o suporte da FG SQUAD para ativação.</p></div>';
 }
 
 // ========== SERVICE WORKER ==========
