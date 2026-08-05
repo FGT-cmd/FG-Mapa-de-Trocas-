@@ -1,5 +1,7 @@
 # FG Mapa de Trocas — Padronização Visual (Tema Escuro FGT)
 
+> Status: implementado em 2026-08-05.
+
 Data: 2026-08-05
 
 ## Contexto
