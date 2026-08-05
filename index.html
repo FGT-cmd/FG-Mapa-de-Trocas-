@@ -1084,11 +1084,15 @@ function renderizarHistorico() {
   const lista = document.getElementById('history-list');
   if (!historico.length) { painel.style.display = 'none'; return; }
   painel.style.display = 'block';
-  lista.innerHTML = historico.map(function(h, i) {
-    return '<button type="button" class="history-chip" data-index="' + i + '">' + h.nome + ' — ' + h.quantidade + h.unidade + '</button>';
-  }).join('');
-  Array.prototype.forEach.call(lista.querySelectorAll('.history-chip'), function(btn) {
+  lista.innerHTML = '';
+  historico.forEach(function(h, i) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'history-chip';
+    btn.dataset.index = i;
+    btn.textContent = h.nome + ' — ' + h.quantidade + h.unidade;
     btn.addEventListener('click', function() { refazerDoHistorico(parseInt(btn.dataset.index)); });
+    lista.appendChild(btn);
   });
 }
 
