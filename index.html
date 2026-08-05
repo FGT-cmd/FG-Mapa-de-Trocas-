@@ -878,26 +878,25 @@ function converterParaGramas(quantidade, unidade, alimento) {
 }
 
 // ========== CALCULAR SUBSTITUIÇÕES ==========
-function calcularSubstituicoes() {
-  const foodId = parseInt(document.getElementById('food-select').value);
-  const quantidade = parseFloat(document.getElementById('quantity').value);
-  const unidade = document.getElementById('unit').value;
-  if (!foodId || !quantidade || quantidade <= 0) { alert('Selecione um alimento e informe uma quantidade!'); return; }
-
-  const alimento = DATABASE.find(f => f.id === foodId);
-  const qGramas = converterParaGramas(quantidade, unidade, alimento);
-  const fator = qGramas / 100;
-  const valores = {
-    nome: alimento.nome, grupo: alimento.grupo, quantidadeGramas: qGramas,
-    cal: (alimento.cal * fator).toFixed(1),
-    prot: (alimento.prot * fator).toFixed(1),
-    carb: (alimento.carb * fator).toFixed(1),
-    gord: (alimento.gord * fator).toFixed(1)
+function montarValoresOriginal(opts) {
+  const fator = opts.quantidadeGramas / 100;
+  return {
+    nome: opts.nome,
+    grupo: opts.grupo,
+    grupoLabel: opts.grupoLabel || opts.grupo,
+    quantidadeGramas: opts.quantidadeGramas,
+    quantidadeLabel: opts.quantidadeLabel,
+    origemId: opts.origemId,
+    cal: (opts.calPer100 * fator).toFixed(1),
+    prot: (opts.protPer100 * fator).toFixed(1),
+    carb: (opts.carbPer100 * fator).toFixed(1),
+    gord: (opts.gordPer100 * fator).toFixed(1)
   };
+}
 
-  const unidadeTexto = unidade === 'g' ? 'g' : unidade === 'ml' ? 'ml' : (quantidade === 1 ? alimento.unidadeNome : alimento.unidadeNome + 's');
-  document.getElementById('original-name').textContent = valores.nome + ' - ' + quantidade + ' ' + unidadeTexto + ' (' + qGramas.toFixed(0) + 'g)';
-  document.getElementById('food-type').textContent = valores.grupo;
+function exibirResultadoTroca(valores) {
+  document.getElementById('original-name').textContent = valores.nome + ' - ' + valores.quantidadeLabel;
+  document.getElementById('food-type').textContent = valores.grupoLabel;
   document.getElementById('original-cal').textContent = Math.round(parseFloat(valores.cal));
   document.getElementById('original-prot').textContent = valores.prot + 'g';
   document.getElementById('original-carb').textContent = valores.carb + 'g';
@@ -909,10 +908,30 @@ function calcularSubstituicoes() {
   document.getElementById('empty-state').style.display = 'none';
   document.getElementById('results-section').style.display = 'block';
   document.getElementById('results-section').scrollIntoView({ behavior:'smooth', block:'start' });
+  // Task 4 (history) adds a salvarNoHistorico(...) call at the call sites below, not here.
+}
+
+function calcularSubstituicoes() {
+  const foodId = parseInt(document.getElementById('food-select').value);
+  const quantidade = parseFloat(document.getElementById('quantity').value);
+  const unidade = document.getElementById('unit').value;
+  if (!foodId || !quantidade || quantidade <= 0) { alert('Selecione um alimento e informe uma quantidade!'); return; }
+
+  const alimento = DATABASE.find(f => f.id === foodId);
+  const qGramas = converterParaGramas(quantidade, unidade, alimento);
+  const unidadeTexto = unidade === 'g' ? 'g' : unidade === 'ml' ? 'ml' : (quantidade === 1 ? alimento.unidadeNome : alimento.unidadeNome + 's');
+  const quantidadeLabel = quantidade + ' ' + unidadeTexto + ' (' + qGramas.toFixed(0) + 'g)';
+
+  const valores = montarValoresOriginal({
+    nome: alimento.nome, grupo: alimento.grupo, quantidadeGramas: qGramas, quantidadeLabel: quantidadeLabel,
+    calPer100: alimento.cal, protPer100: alimento.prot, carbPer100: alimento.carb, gordPer100: alimento.gord,
+    origemId: alimento.id
+  });
+  exibirResultadoTroca(valores);
 }
 
 function calcularSubstituicoesExatas(valoresOriginais) {
-  let alimentos = DATABASE.filter(a => a.grupo === valoresOriginais.grupo);
+  let alimentos = DATABASE.filter(a => a.grupo === valoresOriginais.grupo && a.id !== valoresOriginais.origemId);
   const subs = [];
   alimentos.forEach(alimento => {
     const qGramas = (parseFloat(valoresOriginais.cal) / alimento.cal) * 100;
@@ -1074,24 +1093,14 @@ function calcularSubstituicoesEscaneado() {
   if (!produtoEscaneado) return;
   const q = parseFloat(document.getElementById('scanned-quantity').value);
   if (!q || q <= 0) { alert('Informe uma quantidade válida!'); return; }
-  const f = q / 100;
-  const valores = {
-    nome: produtoEscaneado.nome, grupo: produtoEscaneado.grupo, quantidadeGramas: q,
-    cal: (produtoEscaneado.cal * f).toFixed(1), prot: (produtoEscaneado.prot * f).toFixed(1),
-    carb: (produtoEscaneado.carb * f).toFixed(1), gord: (produtoEscaneado.gord * f).toFixed(1)
-  };
-  document.getElementById('original-name').textContent = valores.nome + ' - ' + q + 'g';
-  document.getElementById('food-type').textContent = valores.grupo + ' (ESCANEADO)';
-  document.getElementById('original-cal').textContent = Math.round(parseFloat(valores.cal));
-  document.getElementById('original-prot').textContent = valores.prot + 'g';
-  document.getElementById('original-carb').textContent = valores.carb + 'g';
-  document.getElementById('original-fat').textContent = valores.gord + 'g';
-  document.getElementById('original-display').style.display = 'block';
-  const subs = calcularSubstituicoesExatas(valores);
-  exibirSubstituicoes(subs, valores);
-  document.getElementById('empty-state').style.display = 'none';
-  document.getElementById('results-section').style.display = 'block';
-  document.getElementById('results-section').scrollIntoView({ behavior:'smooth', block:'start' });
+
+  const valores = montarValoresOriginal({
+    nome: produtoEscaneado.nome, grupo: produtoEscaneado.grupo, quantidadeGramas: q, quantidadeLabel: q + 'g',
+    calPer100: produtoEscaneado.cal, protPer100: produtoEscaneado.prot, carbPer100: produtoEscaneado.carb, gordPer100: produtoEscaneado.gord,
+    grupoLabel: produtoEscaneado.grupo + ' (ESCANEADO)',
+    origemId: null
+  });
+  exibirResultadoTroca(valores);
 }
 
 // ========== FOTO DO PRATO ==========
