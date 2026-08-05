@@ -184,6 +184,24 @@ textarea { resize:vertical; min-height:80px; }
   font-size:0.8rem; color:var(--pink); margin-top:4px; font-weight:600;
 }
 
+/* ===== FOOD COMBOBOX ===== */
+.food-combobox { position:relative; }
+.food-search-list {
+  display:none; position:absolute; left:0; right:0; top:calc(100% + 4px);
+  background:var(--white); border:2px solid var(--pink); border-radius:var(--radius-sm);
+  box-shadow:var(--shadow-lg); list-style:none; max-height:280px; overflow-y:auto;
+  z-index:200;
+}
+.food-search-list.show { display:block; }
+.food-search-item {
+  padding:10px 14px; cursor:pointer; display:flex; justify-content:space-between;
+  align-items:center; gap:8px; border-bottom:1px solid var(--gray-100);
+}
+.food-search-item:last-child { border-bottom:none; }
+.food-search-item.highlighted, .food-search-item:hover { background:var(--pink-light); }
+.food-search-name { font-weight:600; font-size:0.9rem; color:var(--gray-900); }
+.food-search-group { font-size:0.7rem; color:var(--pink); text-transform:uppercase; letter-spacing:0.5px; white-space:nowrap; }
+
 /* ===== FILTER CHIPS ===== */
 .filter-section { margin-bottom:1.5rem; }
 .filter-label {
@@ -443,11 +461,11 @@ textarea { resize:vertical; min-height:80px; }
       <div class="step-label"><span class="step-num">1</span> Selecionar alimento</div>
 
       <div class="input-grid">
-        <div class="form-group">
-          <label for="food-select">Alimento</label>
-          <select id="food-select" onchange="atualizarUnidadeHelper()">
-            <option value="">Escolha um alimento...</option>
-          </select>
+        <div class="form-group food-combobox">
+          <label for="food-search">Alimento</label>
+          <input type="text" id="food-search" placeholder="Digite para buscar (ex: frango, arroz, aveia...)" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="food-search-list">
+          <input type="hidden" id="food-select-value" value="">
+          <ul id="food-search-list" class="food-search-list" role="listbox"></ul>
         </div>
         <div class="form-group">
           <label for="quantity">Quantidade</label>
@@ -777,21 +795,7 @@ let currentFilter = 'all';
 
 // ========== INIT ==========
 document.addEventListener('DOMContentLoaded', function() {
-  const select = document.getElementById('food-select');
-  const grupos = ['PROTEÍNA', 'CARBOIDRATO', 'GORDURA'];
-  grupos.forEach(grupo => {
-    const optgroup = document.createElement('optgroup');
-    optgroup.label = grupo === 'PROTEÍNA' ? '🥩 PROTEÍNAS' : grupo === 'CARBOIDRATO' ? '🍚 CARBOIDRATOS' : '🥑 GORDURAS';
-    DATABASE.filter(f => f.grupo === grupo)
-      .sort((a, b) => a.nome.localeCompare(b.nome))
-      .forEach(food => {
-        const option = document.createElement('option');
-        option.value = food.id;
-        option.textContent = food.nome;
-        optgroup.appendChild(option);
-      });
-    select.appendChild(optgroup);
-  });
+  inicializarBuscaAlimento();
 });
 
 // ========== TABS ==========
@@ -811,7 +815,7 @@ function setFilter(el) {
 
 // ========== UNIT HELPER ==========
 function atualizarUnidadeHelper() {
-  const foodId = parseInt(document.getElementById('food-select').value);
+  const foodId = parseInt(document.getElementById('food-select-value').value);
   const helper = document.getElementById('unit-helper');
   if (!foodId) { helper.textContent = ''; return; }
   const alimento = DATABASE.find(f => f.id === foodId);
@@ -823,6 +827,95 @@ function converterParaGramas(quantidade, unidade, alimento) {
   if (unidade === 'ml') return quantidade * (alimento.densidadeMl || 1);
   if (unidade === 'unidade') return quantidade * alimento.unidadeGramas;
   return quantidade;
+}
+
+// ========== FOOD COMBOBOX ==========
+let comboboxAtivo = false;
+let comboboxIndex = -1;
+
+function inicializarBuscaAlimento() {
+  const input = document.getElementById('food-search');
+  input.addEventListener('input', function() {
+    document.getElementById('food-select-value').value = '';
+    renderizarSugestoes(input.value);
+  });
+  input.addEventListener('focus', function() { renderizarSugestoes(input.value); });
+  input.addEventListener('keydown', navegarSugestoes);
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.food-combobox')) fecharSugestoes();
+  });
+}
+
+function normalizarTexto(txt) {
+  return txt.normalize('NFD').replace(new RegExp('[\\u0300-\\u036f]', 'g'), '').toLowerCase();
+}
+
+function renderizarSugestoes(termo) {
+  const lista = document.getElementById('food-search-list');
+  const termoNorm = normalizarTexto(termo.trim());
+  const resultados = termoNorm
+    ? DATABASE.filter(f => normalizarTexto(f.nome).includes(termoNorm)).slice(0, 8)
+    : [];
+  if (!resultados.length) { fecharSugestoes(); return; }
+  lista.innerHTML = resultados.map(function(f) {
+    return '<li role="option" data-id="' + f.id + '" class="food-search-item">' +
+      '<span class="food-search-name">' + f.nome + '</span>' +
+      '<span class="food-search-group">' + f.grupo + '</span>' +
+    '</li>';
+  }).join('');
+  Array.prototype.forEach.call(lista.querySelectorAll('.food-search-item'), function(li) {
+    li.addEventListener('mousedown', function() { selecionarAlimento(parseInt(li.dataset.id)); });
+  });
+  comboboxIndex = -1;
+  abrirSugestoes();
+}
+
+function abrirSugestoes() {
+  document.getElementById('food-search-list').classList.add('show');
+  document.getElementById('food-search').setAttribute('aria-expanded', 'true');
+  comboboxAtivo = true;
+}
+
+function fecharSugestoes() {
+  document.getElementById('food-search-list').classList.remove('show');
+  document.getElementById('food-search').setAttribute('aria-expanded', 'false');
+  comboboxAtivo = false;
+}
+
+function selecionarAlimento(id) {
+  const alimento = DATABASE.find(function(f) { return f.id === id; });
+  if (!alimento) return;
+  document.getElementById('food-search').value = alimento.nome;
+  document.getElementById('food-select-value').value = id;
+  fecharSugestoes();
+  atualizarUnidadeHelper();
+}
+
+function navegarSugestoes(e) {
+  if (!comboboxAtivo) return;
+  const itens = document.querySelectorAll('.food-search-item');
+  if (!itens.length) return;
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    comboboxIndex = Math.min(comboboxIndex + 1, itens.length - 1);
+    destacarItem(itens);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    comboboxIndex = Math.max(comboboxIndex - 1, 0);
+    destacarItem(itens);
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (comboboxIndex >= 0) selecionarAlimento(parseInt(itens[comboboxIndex].dataset.id));
+  } else if (e.key === 'Escape') {
+    fecharSugestoes();
+  }
+}
+
+function destacarItem(itens) {
+  Array.prototype.forEach.call(itens, function(li, i) {
+    li.classList.toggle('highlighted', i === comboboxIndex);
+  });
+  itens[comboboxIndex].scrollIntoView({ block: 'nearest' });
 }
 
 // ========== CALCULAR SUBSTITUIÇÕES ==========
@@ -860,7 +953,7 @@ function exibirResultadoTroca(valores) {
 }
 
 function calcularSubstituicoes() {
-  const foodId = parseInt(document.getElementById('food-select').value);
+  const foodId = parseInt(document.getElementById('food-select-value').value);
   const quantidade = parseFloat(document.getElementById('quantity').value);
   const unidade = document.getElementById('unit').value;
   if (!foodId || !quantidade || quantidade <= 0) { alert('Selecione um alimento e informe uma quantidade!'); return; }
