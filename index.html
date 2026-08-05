@@ -38,6 +38,19 @@
   --radius-sm: 10px;
   --shadow: 0 4px 24px rgba(0,0,0,0.08);
   --shadow-lg: 0 8px 40px rgba(233,30,144,0.12);
+  --bg: #0D0D0D;
+  --surface: #151515;
+  --surface2: #1B1B1B;
+  --line: #292929;
+  --text: #F4F4F4;
+  --muted: #9A9A9A;
+  --muted2: #6C6C6C;
+  --pink-soft: rgba(233,30,144,.12);
+  --pink-line: rgba(233,30,144,.35);
+  --green-bg: rgba(62,207,127,.10);
+  --green-line: rgba(62,207,127,.30);
+  --red-bg: rgba(240,97,109,.09);
+  --red-line: rgba(240,97,109,.28);
 }
 
 * { margin:0; padding:0; box-sizing:border-box; }
@@ -52,70 +65,43 @@ body {
   -webkit-font-smoothing:antialiased;
 }
 
-/* ===== HERO ===== */
-.hero {
-  background: linear-gradient(135deg, #000 0%, #1a0a12 50%, #000 100%);
-  padding: 2rem 1.5rem 1rem;
-  text-align:center;
-  position:relative;
-  overflow:hidden;
+/* ===== SITE HEADER ===== */
+.site-header {
+  position:sticky; top:0; z-index:100;
+  background:rgba(13,13,13,0.85);
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
 }
-.hero::before {
-  content:'';
-  position:absolute;
-  top:-50%;left:-50%;width:200%;height:200%;
-  background: radial-gradient(circle at 60% 40%, rgba(233,30,144,0.15) 0%, transparent 60%);
-  animation: heroGlow 8s ease-in-out infinite alternate;
+.head-inner { max-width:700px; margin:0 auto; padding:14px 20px 12px; }
+.wordmark { display:flex; align-items:baseline; gap:8px; margin-bottom:8px; }
+.wordmark .fgt {
+  font-family:'DM Serif Display',serif; font-size:1.3rem;
+  color:var(--pink); letter-spacing:0.5px;
 }
-@keyframes heroGlow {
-  0% { transform:translate(0,0) scale(1); }
-  100% { transform:translate(-5%,5%) scale(1.1); }
+.wordmark .sub {
+  font-size:0.62rem; letter-spacing:0.24em; text-transform:uppercase;
+  color:var(--muted2); font-weight:700;
 }
-.hero-content { position:relative; z-index:1; }
-.hero-brand {
-  display:inline-flex; align-items:center; gap:8px;
-  background:rgba(233,30,144,0.15); border:1px solid rgba(233,30,144,0.3);
-  padding:6px 16px; border-radius:30px;
-  font-size:0.75rem; font-weight:700; letter-spacing:3px;
-  color:var(--pink); text-transform:uppercase;
-  margin-bottom:1.5rem;
+.site-header h1 {
+  font-family:'DM Serif Display',serif; font-weight:400;
+  font-size:1.9rem; line-height:1.1; margin-bottom:4px; color:var(--text);
 }
-.hero h1 {
-  font-family:'DM Serif Display',serif;
-  font-size:2.8rem; font-weight:400; color:var(--white);
-  line-height:1.1; margin-bottom:0.3rem;
-}
-.hero h1 span { color:var(--pink); }
-.hero-sub {
-  color:var(--gray-400); font-size:0.85rem; font-weight:500;
-  letter-spacing:1px;
-}
+.tagline { color:var(--muted); font-size:0.85rem; margin-bottom:12px; }
 
 /* ===== TABS ===== */
-.tabs-container {
-  position:sticky; top:0; z-index:100;
-  background:var(--white);
-  border-bottom:1px solid var(--gray-100);
-  box-shadow:0 2px 12px rgba(0,0,0,0.04);
-}
-.tabs {
-  display:flex; max-width:700px; margin:0 auto;
-  overflow-x:auto; scrollbar-width:none;
-}
+.tabs { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding-top:2px; }
 .tabs::-webkit-scrollbar { display:none; }
 .tab-btn {
-  flex:1; padding:14px 12px;
-  background:none; border:none; border-bottom:3px solid transparent;
+  flex:0 0 auto; padding:8px 16px; border-radius:999px;
+  background:var(--surface); border:1px solid var(--line);
   font-family:'Manrope',sans-serif;
-  font-size:0.85rem; font-weight:600; color:var(--gray-400);
-  cursor:pointer; transition:all 0.3s;
+  font-size:0.82rem; font-weight:600; color:var(--muted);
+  cursor:pointer; transition:all 0.2s;
   white-space:nowrap; text-align:center;
   min-height:44px;
 }
-.tab-btn:hover { color:var(--gray-900); }
-.tab-btn.active {
-  color:var(--pink); border-bottom-color:var(--pink);
-}
+.tab-btn:hover { color:var(--text); border-color:var(--muted2); }
+.tab-btn.active { background:var(--pink); border-color:var(--pink); color:var(--text); }
 
 /* ===== CONTAINER ===== */
 .container { max-width:700px; margin:0 auto; padding:1.5rem; }
@@ -447,21 +433,20 @@ textarea { resize:vertical; min-height:80px; }
 </head>
 <body>
 
-<!-- ===== HERO ===== -->
-<div class="hero">
-  <div class="hero-content">
-    <div class="hero-brand">FG SQUAD — Mapa de Trocas</div>
-    <h1>FG Mapa<br><span>de Trocas</span></h1>
+<!-- ===== SITE HEADER ===== -->
+<header class="site-header">
+  <div class="head-inner">
+    <div class="wordmark"><span class="fgt">FGT</span><span class="sub">Mapa de Trocas</span></div>
+    <h1>Mapa de Trocas</h1>
+    <p class="tagline">Substitua alimentos sem perder suas macros.</p>
+    <div class="tabs-container">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="trocas" onclick="switchTab('trocas', this)">🔄 Trocas Alimentares</button>
+        <button class="tab-btn" data-tab="scanner" onclick="switchTab('scanner', this)">📷 Escanear Produto</button>
+      </div>
+    </div>
   </div>
-</div>
-
-<!-- ===== TABS ===== -->
-<div class="tabs-container">
-  <div class="tabs">
-    <button class="tab-btn active" data-tab="trocas" onclick="switchTab('trocas', this)">🔄 Trocas Alimentares</button>
-    <button class="tab-btn" data-tab="scanner" onclick="switchTab('scanner', this)">📷 Escanear Produto</button>
-  </div>
-</div>
+</header>
 
 <!-- ===== CONTENT ===== -->
 <div class="container">
