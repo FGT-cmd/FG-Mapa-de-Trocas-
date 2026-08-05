@@ -1676,14 +1676,18 @@ async function onScanSuccess(decodedText) {
         if (m && parseInt(m[1]) > 0 && parseInt(m[1]) < 2000) { qEmb = parseInt(m[1]); textoQ = qEmb + 'g (produto)'; }
       }
       const f = qEmb / 100;
-      const prot = (n['proteins_100g'] || 0) * f;
-      const carb = (n['carbohydrates_100g'] || 0) * f;
-      const gord = (n['fat_100g'] || 0) * f;
-      const cal = (n['energy-kcal_100g'] || 0) * f;
+      const protPer100 = n['proteins_100g'] || 0;
+      const carbPer100 = n['carbohydrates_100g'] || 0;
+      const gordPer100 = n['fat_100g'] || 0;
+      const calPer100 = n['energy-kcal_100g'] || 0;
+      const prot = protPer100 * f;
+      const carb = carbPer100 * f;
+      const gord = gordPer100 * f;
+      const cal = calPer100 * f;
       let grupo = 'CARBOIDRATO';
       if (prot > 10 && prot > carb && prot > gord) grupo = 'PROTEÍNA';
       else if (gord > 15 && gord > prot && gord > carb) grupo = 'GORDURA';
-      produtoEscaneado = { nome: product.product_name || 'Produto', marca: product.brands || 'Marca desconhecida', barcode: decodedText, imagem: product.image_url || '', grupo, cal, prot, carb, gord, quantidadePadrao: qEmb, quantidadeTexto: textoQ };
+      produtoEscaneado = { nome: product.product_name || 'Produto', marca: product.brands || 'Marca desconhecida', barcode: decodedText, imagem: product.image_url || '', grupo, cal: calPer100, prot: protPer100, carb: carbPer100, gord: gordPer100, quantidadePadrao: qEmb, quantidadeTexto: textoQ };
       exibirProdutoEscaneado(produtoEscaneado);
       document.getElementById('scanner-result').innerHTML = '<div class="success-message">✅ Produto carregado! <strong>Valores da ' + textoQ + '</strong></div>';
     } else {
@@ -1699,10 +1703,11 @@ function exibirProdutoEscaneado(p) {
   document.getElementById('product-brand').textContent = p.marca;
   document.getElementById('product-barcode').textContent = 'Código: ' + p.barcode;
   document.getElementById('product-image').src = p.imagem || 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect fill="%23eee" width="80" height="80"/><text x="40" y="45" text-anchor="middle" fill="%23999" font-size="12">📦</text></svg>';
-  document.getElementById('product-cal').textContent = Math.round(p.cal);
-  document.getElementById('product-prot').textContent = p.prot.toFixed(1);
-  document.getElementById('product-carb').textContent = p.carb.toFixed(1);
-  document.getElementById('product-fat').textContent = p.gord.toFixed(1);
+  const fatorEmb = (p.quantidadePadrao || 100) / 100;
+  document.getElementById('product-cal').textContent = Math.round(p.cal * fatorEmb);
+  document.getElementById('product-prot').textContent = (p.prot * fatorEmb).toFixed(1);
+  document.getElementById('product-carb').textContent = (p.carb * fatorEmb).toFixed(1);
+  document.getElementById('product-fat').textContent = (p.gord * fatorEmb).toFixed(1);
   document.getElementById('scanned-quantity').value = p.quantidadePadrao || 100;
   const infoBox = document.getElementById('product-info-box');
   infoBox.innerHTML = '<strong>✅ VALORES DA ' + p.quantidadeTexto.toUpperCase() + '</strong><br><small>Os macros acima são do produto INTEIRO que você escaneou!</small>';
